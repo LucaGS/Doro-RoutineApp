@@ -1,5 +1,7 @@
 package com.goaps.config;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,11 +13,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Repository;
-import org.springframework.stereotype.Service;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -24,6 +23,7 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
 
@@ -31,45 +31,65 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
-            @NonNull FilterChain filterChain)
-            throws ServletException, IOException {
-        final String authHeader = request.getHeader("Authorization");
-        log.debug("Auth header: {}", authHeader);
+            @NonNull FilterChain filterChain
+    ) throws ServletException, IOException {
 
+        final String authHeader = request.getHeader("Authorization");
+
+        // No token? Just continue. (Public endpoints will work, protected will be denied later.)
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            log.debug("No valid auth header found");
             filterChain.doFilter(request, response);
             return;
         }
 
         final String jwt = authHeader.substring(7);
-        log.debug("JWT token: {}", jwt);
+
+        // ✅ Never log the full JWT in production logs
+        log.debug("Bearer token present (len={}) path={} method={}",
+                jwt.length(), request.getRequestURI(), request.getMethod());
 
         try {
+            // If already authenticated, skip
+            if (SecurityContextHolder.getContext().getAuthentication() != null) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             final String userEmail = jwtService.extractUsername(jwt);
-            log.debug("Extracted username: {}", userEmail);
+            if (userEmail == null || userEmail.isBlank()) {
+                filterChain.doFilter(request, response);
+                return;
+            }
 
-            if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
-                log.debug("Loaded user details for: {}", userEmail);
+            UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
 
-                if (jwtService.isTokenValid(jwt, userDetails)) {
-                    log.debug("Token is valid for user: {}", userEmail);
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+            if (!jwtService.isTokenValid(jwt, userDetails)) {
+                // invalid token -> let request continue unauthenticated
+                log.debug("JWT invalid for user={}", userEmail);
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            UsernamePasswordAuthenticationToken authToken =
+                    new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,
                             userDetails.getAuthorities()
                     );
-                    authToken.setDetails(
-                            new WebAuthenticationDetailsSource().buildDetails(request)
-                    );
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                } else {
-                    log.debug("Token is not valid for user: {}", userEmail);
-                }
-            }
+
+            authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authToken);
+
+            log.debug("JWT authenticated user={}", userEmail);
+
+        } catch (ExpiredJwtException e) {
+            // Expired token is normal; don’t log as ERROR
+            log.debug("JWT expired: {}", e.getMessage());
+        } catch (JwtException e) {
+            // Any other JWT parsing/validation issue
+            log.warn("JWT error: {}", e.getMessage());
         } catch (Exception e) {
-            log.error("Error processing JWT token", e);
+            log.error("Unexpected error processing JWT", e);
         }
 
         filterChain.doFilter(request, response);
