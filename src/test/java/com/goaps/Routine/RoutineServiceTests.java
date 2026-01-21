@@ -1,8 +1,10 @@
-package com.goaps.routine;
+package com.goaps.Routine;
 
+import com.goaps.routine.*;
 import com.goaps.user.Role;
 import com.goaps.user.User;
 import com.goaps.user.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,8 +15,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -82,7 +85,7 @@ public class RoutineServiceTests {
     @Test
     void listAllUserRoutines_ShouldReturnUserRoutines() {
         // Arrange
-        List<Routine> routines = Collections.singletonList(testRoutine);
+        List<Routine> routines = Arrays.asList(testRoutine);
         when(routineRepository.findAll()).thenReturn(routines);
 
         // Act
