@@ -1,14 +1,11 @@
 package com.goaps.config;
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -19,8 +16,8 @@ import java.util.Map;
 import java.util.function.Function;
 
 import javax.crypto.SecretKey;
+import java.security.Key;
 
-@Slf4j
 @Service
 public class JwtService {
     @Value("${jwt.secret-key}")
@@ -65,34 +62,14 @@ public class JwtService {
                 .setClaims(extraClaims)
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 hours
+                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 240)) // 24 hours
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
                 .compact();
 
     }
     public boolean isTokenValid(String token, UserDetails userDetails){
-        try {
-            final String username = extractUsername(token);
-            if (username == null || username.isBlank()) {
-                log.debug("Token validation failed: subject missing (len={})", token.length());
-                return false;
-            }
-            if (!username.equals(userDetails.getUsername())) {
-                log.debug("Token validation failed: subject mismatch tokenSubject={} expected={}", username, userDetails.getUsername());
-                return false;
-            }
-            if (isTokenExpired(token)) {
-                log.debug("Token validation failed: expired for subject={}", username);
-                return false;
-            }
-            return true;
-        } catch (ExpiredJwtException e) {
-            log.debug("Token expired while validating subject={} exp={}", e.getClaims().getSubject(), e.getClaims().getExpiration());
-            return false;
-        } catch (JwtException e) {
-            log.warn("Token validation error: {}", e.getMessage());
-            return false;
-        }
+        final String username = extractUsername(token);
+        return ( username.equals(userDetails.getUsername())&& !isTokenExpired(token));
     }
 
     private boolean isTokenExpired(String token) {

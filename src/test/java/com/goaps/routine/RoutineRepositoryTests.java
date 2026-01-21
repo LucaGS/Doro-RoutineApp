@@ -1,7 +1,5 @@
-package com.goaps.Routine;
+package com.goaps.routine;
 
-import com.goaps.routine.Routine;
-import com.goaps.routine.RoutineRepository;
 import com.goaps.user.Role;
 import com.goaps.user.User;
 import com.goaps.user.UserRepository;
