@@ -12,7 +12,7 @@ import java.util.List;
 public class ActivityController {
 
     private final ActivityService activityService;
-
+    //
     @PostMapping()
     public ResponseEntity<ActivityResponse> Create(
             @RequestBody ActivityRequest request
@@ -25,7 +25,11 @@ public class ActivityController {
         return activityService.getAllForRoutine(routineId);
     }
 
+<<<<<<< HEAD
     @PostMapping("/Update")
+=======
+    @PostMapping("/UpdateActivityOrder")
+>>>>>>> e35c2799ced6eef2caeb9052e52586427d82ca2b
     public ResponseEntity<Void> updateActivityPositions(
             @RequestBody List<PositionChangeRequest> requests
     ){
