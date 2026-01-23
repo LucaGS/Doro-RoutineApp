@@ -84,16 +84,6 @@ public class RoutineService {
                 .build();
     }
 
-    public void update(RoutineChangeRequest request){
-        updateRoutine(request);
-    }
-
-    public void delete(int id){
-        Routine routine = repository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Routine not found with id: " + id));
-        repository.delete(routine);
-    }
-
 
     public void delete(int id) {
         Routine routine = repository.findById(id)
