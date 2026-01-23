@@ -25,7 +25,7 @@ public class ActivityController {
         return activityService.getAllForRoutine(routineId);
     }
 
-    @PostMapping("/Update")
+    @PostMapping("//UpdateActivityOrder")
     public ResponseEntity<Void> updateActivityPositions(
             @RequestBody List<PositionChangeRequest> requests
     ){
