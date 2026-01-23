@@ -30,7 +30,7 @@ public class RoutineController {
          routineService.delete(id);
          return ResponseEntity.ok().build();
     }
-    @PutMapping()
+    @PutMapping("/Update")
     public ResponseEntity<Void>Update(
             @RequestBody RoutineChangeRequest request
     ){
