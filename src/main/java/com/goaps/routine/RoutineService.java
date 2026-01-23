@@ -69,22 +69,7 @@ public class RoutineService {
                 ))
                 .collect(Collectors.toList());
     }
-    public RoutineResponse updateRoutine(RoutineChangeRequest request){
-        Routine routine = repository.findById(request.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Routine not found with id: " + request.getId()));
-        routine.setName(request.getName());
-        routine.setDescription(request.getDescription());
-
-        Routine updatedRoutine = repository.save(routine);
-
-        return RoutineResponse.builder()
-                .id(updatedRoutine.getId())
-                .name(updatedRoutine.getName())
-                .description(updatedRoutine.getDescription())
-                .build();
-    }
-
-
+   
     public void delete(int id) {
         Routine routine = repository.findById(id)
                 .orElseThrow(()->new EntityNotFoundException("Routine not found"));
