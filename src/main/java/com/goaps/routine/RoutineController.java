@@ -21,10 +21,12 @@ public class RoutineController {
     ){
         return ResponseEntity.ok(routineService.create(request));
     }
+
     @GetMapping("/all")
     public List<RoutineResponse> listAllUserRoutines() {
         return routineService.listAllUserRoutines();
     }
+<<<<<<< Updated upstream
     @DeleteMapping("/Delete")
     public ResponseEntity<Void>Delete(@RequestBody  int id ){
          routineService.delete(id);
@@ -36,5 +38,20 @@ public class RoutineController {
     ){
         routineService.update(request);
         return  ResponseEntity.ok().build();
+=======
+
+    @PutMapping("/Update")
+    public ResponseEntity<Void> updateRoutine(
+            @RequestBody RoutineChangeRequest request
+    ){
+        routineService.update(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/Delete")
+    public ResponseEntity<Void> deleteRoutine(@RequestBody int id){
+        routineService.delete(id);
+        return ResponseEntity.ok().build();
+>>>>>>> Stashed changes
     }
 }
