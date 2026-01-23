@@ -72,4 +72,9 @@ public class ActivityService {
                 .orElseThrow(()-> new EntityNotFoundException("Activity not found"));
         activityRepository.delete(activity);
     }
+
+    public void delete (Routine routine){
+        List<Activity> activityList = activityRepository.findAllByRoutine_Id(routine.getId());
+        activityRepository.deleteAll(activityList);
+    }
 }
