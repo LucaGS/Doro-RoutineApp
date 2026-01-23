@@ -28,4 +28,11 @@ public class Activity {
     @ManyToOne
     @JoinColumn(name = "routine_id")
     private Routine routine;
+
+    public void updateFrom(ActivityChangeRequest request) {
+        this.position = request.getPosition();
+        this.description = request.getDescription();
+        this.duration = request.getDuration();
+        this.name = request.getName();
+    }
 }

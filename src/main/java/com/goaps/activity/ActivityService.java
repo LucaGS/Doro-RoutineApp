@@ -2,6 +2,7 @@ package com.goaps.activity;
 
 import com.goaps.routine.Routine;
 import com.goaps.routine.RoutineRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -59,5 +60,16 @@ public class ActivityService {
             activity.setPosition(request.getPosition());
             activityRepository.save(activity);
         });
+    }
+
+    public void update(ActivityChangeRequest request) {
+        Activity activity = activityRepository.findById(request.getId())
+                .orElseThrow(()-> new EntityNotFoundException("Activity not found"));
+        activity.updateFrom(request);
+    }
+    public void delete (int id){
+        Activity activity = activityRepository.findById(id)
+                .orElseThrow(()-> new EntityNotFoundException("Activity not found"));
+        activityRepository.delete(activity);
     }
 }

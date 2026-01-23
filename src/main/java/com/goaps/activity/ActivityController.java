@@ -12,7 +12,7 @@ import java.util.List;
 public class ActivityController {
 
     private final ActivityService activityService;
-    //
+
     @PostMapping()
     public ResponseEntity<ActivityResponse> Create(
             @RequestBody ActivityRequest request
@@ -30,6 +30,18 @@ public class ActivityController {
             @RequestBody List<PositionChangeRequest> requests
     ){
         activityService.updatePositions(requests);
+        return ResponseEntity.ok().build();
+    }
+    @PutMapping("/Update")
+    public ResponseEntity<Void>update(
+            @RequestBody ActivityChangeRequest request
+    ){
+        activityService.update(request);
+        return ResponseEntity.ok().build();
+    }
+    @DeleteMapping("/Delete")
+    public ResponseEntity<Void>delete(@RequestBody int id){
+        activityService.delete(id);
         return ResponseEntity.ok().build();
     }
 
