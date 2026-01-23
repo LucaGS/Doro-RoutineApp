@@ -25,16 +25,18 @@ public class RoutineController {
     public List<RoutineResponse> listAllUserRoutines() {
         return routineService.listAllUserRoutines();
     }
-    @DeleteMapping("/Delete")
-    public ResponseEntity<Void>Delete(@RequestBody  int id ){
-         routineService.delete(id);
-         return ResponseEntity.ok().build();
-    }
-    @PutMapping()
-    public ResponseEntity<Void>Update(
+
+    @PutMapping("/Update")
+    public ResponseEntity<Void> updateRoutine(
             @RequestBody RoutineChangeRequest request
     ){
         routineService.update(request);
-        return  ResponseEntity.ok().build();
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/Delete")
+    public ResponseEntity<Void> deleteRoutine(@RequestBody int id){
+        routineService.delete(id);
+        return ResponseEntity.ok().build();
     }
 }
