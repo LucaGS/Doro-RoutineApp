@@ -51,5 +51,6 @@ public class AuthenticationService {
         User dbUser = repository.findById(user.getId())
                 .orElseThrow(()-> new EntityNotFoundException("User not Found"));
         dbUser.setDeviceToken(deviceToken);
+        repository.save(dbUser);
     }
 }
