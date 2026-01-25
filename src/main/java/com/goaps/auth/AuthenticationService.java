@@ -4,9 +4,11 @@ import com.goaps.config.JwtService;
 import com.goaps.user.Role;
 import com.goaps.user.User;
 import com.goaps.user.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -42,5 +44,12 @@ public class AuthenticationService {
         return  AuthenticationResponse.builder().token(jwtToken)
                 .build();
 
+    }
+
+    public void SetDeviceToken(String deviceToken) {
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        User dbUser = repository.findById(user.getId())
+                .orElseThrow(()-> new EntityNotFoundException("User not Found"));
+        dbUser.setDeviceToken(deviceToken);
     }
 }

@@ -26,4 +26,12 @@ public class AuthenticationController {
         return ResponseEntity.ok(service.authenticate(request));
     }
 
+    @PostMapping("DeviceToken")
+    public ResponseEntity<Void>SetDeviceToken(
+            @RequestBody String deviceToken
+    ){
+        service.SetDeviceToken(deviceToken);
+        return  ResponseEntity.ok().build();
+    }
+
 }
