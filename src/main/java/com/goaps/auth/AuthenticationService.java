@@ -55,7 +55,8 @@ public class AuthenticationService {
         User dbUser = repository.findById(user.getId())
                 .orElseThrow(()-> new EntityNotFoundException("User not Found"));
         dbUser.setDeviceToken(deviceToken);
-       fcmService.sendPushNotification(user.getDeviceToken() , "Test Titel","Test Body");
         repository.save(dbUser);
+       fcmService.sendPushNotification(user.getDeviceToken() , "Test Titel","Test Body");
+
     }
 }
