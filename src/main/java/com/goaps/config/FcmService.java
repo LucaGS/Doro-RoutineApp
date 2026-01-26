@@ -14,7 +14,6 @@ public class FcmService {
      * Sendet eine Push-Benachrichtigung an ein spezifisches Gerät (Token).
      */
     public void sendPushNotification(String targetToken, String title, String body) {
-        // 1. Die Nachricht konfigurieren
         Message message = Message.builder()
                 .setToken(targetToken)
                 .setNotification(Notification.builder()
