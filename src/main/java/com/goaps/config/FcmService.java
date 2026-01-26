@@ -7,13 +7,18 @@ import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.Notification;
 import org.springframework.stereotype.Service;
 
-@Service
+@Service // Wichtig: Damit Spring diesen Service als Bean registriert
 public class FcmService {
 
     /**
      * Sendet eine Push-Benachrichtigung an ein spezifisches Gerät (Token).
      */
     public void sendPushNotification(String targetToken, String title, String body) {
+        if (targetToken == null || targetToken.isEmpty()) {
+            System.err.println("Abbruch: Kein Device-Token vorhanden.");
+            return;
+        }
+
         Message message = Message.builder()
                 .setToken(targetToken)
                 .setNotification(Notification.builder()
@@ -21,16 +26,15 @@ public class FcmService {
                         .setBody(body)
                         .build())
                 .setAndroidConfig(AndroidConfig.builder()
-                        .setPriority(AndroidConfig.Priority.HIGH) // Wichtig: Damit das Handy sofort reagiert
+                        .setPriority(AndroidConfig.Priority.HIGH) // Erscheint sofort auf dem Handy
                         .build())
                 .build();
 
         try {
-            // 2. Über FirebaseMessaging versenden
             String response = FirebaseMessaging.getInstance().send(message);
-            System.out.println("Push-Nachricht erfolgreich an Google gesendet: " + response);
+            System.out.println("Push-Nachricht erfolgreich gesendet: " + response);
         } catch (FirebaseMessagingException e) {
-            System.err.println("Fehler beim Senden der Push-Nachricht: " + e.getMessage());
+            System.err.println("Fehler beim Senden an Firebase: " + e.getMessage());
         }
     }
 }
