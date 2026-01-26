@@ -51,12 +51,20 @@ public class AuthenticationService {
     }
 
     public void SetDeviceToken(String deviceToken) {
+        // 1. Anführungszeichen entfernen (Wichtig für Firebase!)
+        String cleanToken = deviceToken.replace("\"", "");
+
+        // 2. User aus der Datenbank holen
         User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         User dbUser = repository.findById(user.getId())
-                .orElseThrow(()-> new EntityNotFoundException("User not Found"));
-        dbUser.setDeviceToken(deviceToken);
-        repository.save(dbUser);
-       fcmService.sendPushNotification(user.getDeviceToken() , "Test Titel","Test Body");
+                .orElseThrow(() -> new EntityNotFoundException("User not Found"));
 
+        // 3. Neuen Token speichern
+        dbUser.setDeviceToken(cleanToken);
+        repository.save(dbUser);
+
+        // 4. Test-Push an den NEUEN, sauberen Token senden
+        System.out.println("Versuche Test-Push an Token: " + cleanToken);
+        fcmService.sendPushNotification(cleanToken, "Verbindung steht! 🚀", "Dein Device Token wurde erfolgreich registriert.");
     }
 }
