@@ -1,9 +1,13 @@
 package com.goaps.activity;
 
+import com.goaps.config.FcmService;
 import com.goaps.routine.Routine;
 import com.goaps.routine.RoutineRepository;
+import com.goaps.user.User;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -14,6 +18,8 @@ import java.util.stream.Collectors;
 @Service
 public class ActivityService {
     private final ActivityRepository activityRepository;
+    @Autowired
+    private final  FcmService fcmService;
     private final RoutineRepository routineRepository;
     public ActivityResponse create(ActivityRequest request){
         Routine routine = routineRepository.findById(request.getRoutineId())
@@ -55,6 +61,8 @@ public class ActivityService {
     }
 
     public void updatePositions(List<PositionChangeRequest> requests) {
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        fcmService.sendPushNotification(user.getDeviceToken() , "Test Titel","Test Body");
         requests.forEach(request ->{
             Activity activity = activityRepository.findById(request.getActivityId()).orElseThrow();
             activity.setPosition(request.getPosition());
