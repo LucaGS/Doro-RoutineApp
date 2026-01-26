@@ -51,20 +51,30 @@ public class AuthenticationService {
     }
 
     public void SetDeviceToken(String deviceToken) {
-        // 1. Anführungszeichen entfernen (Wichtig für Firebase!)
-        String cleanToken = deviceToken.replace("\"", "");
+        // 1. WICHTIG: Säubere den Token von Anführungszeichen und Leerzeichen
+        if (deviceToken == null) return;
+        String cleanToken = deviceToken.replace("\"", "").trim();
 
-        // 2. User aus der Datenbank holen
+        // 2. User aus Security Context holen
         User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        User dbUser = repository.findById(user.getId())
-                .orElseThrow(() -> new EntityNotFoundException("User not Found"));
 
-        // 3. Neuen Token speichern
+        // 3. User frisch aus der DB laden, um sicherzugehen, dass wir die ID haben
+        User dbUser = repository.findById(user.getId())
+                .orElseThrow(() -> new EntityNotFoundException("User nicht gefunden"));
+
+        // 4. Token speichern
         dbUser.setDeviceToken(cleanToken);
         repository.save(dbUser);
 
-        // 4. Test-Push an den NEUEN, sauberen Token senden
-        System.out.println("Versuche Test-Push an Token: " + cleanToken);
-        fcmService.sendPushNotification(cleanToken, "Verbindung steht! 🚀", "Dein Device Token wurde erfolgreich registriert.");
+        // 5. LOGGING: Damit du in Railway siehst, was passiert
+        System.out.println("DEBUG: Token registriert für: " + dbUser.getEmail());
+        System.out.println("DEBUG: Gereinigter Token: " + cleanToken);
+
+        // 6. Push senden mit dem GEREINIGTEN Token
+        try {
+            fcmService.sendPushNotification(cleanToken, "System Check", "Verbindung zum Backend steht! 🚀");
+        } catch (Exception e) {
+            System.err.println("Fehler beim Senden des Test-Pushs: " + e.getMessage());
+        }
     }
 }
