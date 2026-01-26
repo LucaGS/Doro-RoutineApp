@@ -1,11 +1,13 @@
 package com.goaps.auth;
 
+import com.goaps.config.FcmService;
 import com.goaps.config.JwtService;
 import com.goaps.user.Role;
 import com.goaps.user.User;
 import com.goaps.user.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,6 +21,8 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    @Autowired
+    private FcmService fcmService;
     public AuthenticationResponse register(RegisterRequest request) {
         var user = User.builder()
                 .firstname(request.getFirstname())
@@ -51,6 +55,7 @@ public class AuthenticationService {
         User dbUser = repository.findById(user.getId())
                 .orElseThrow(()-> new EntityNotFoundException("User not Found"));
         dbUser.setDeviceToken(deviceToken);
+        fcmService.sendPushNotification(user.getDeviceToken() , "Test Titel","Test Body");
         repository.save(dbUser);
     }
 }
