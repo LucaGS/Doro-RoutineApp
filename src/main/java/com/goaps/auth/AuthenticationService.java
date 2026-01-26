@@ -51,30 +51,35 @@ public class AuthenticationService {
     }
 
     public void SetDeviceToken(String deviceToken) {
-        // 1. WICHTIG: Säubere den Token von Anführungszeichen und Leerzeichen
-        if (deviceToken == null) return;
+        if (deviceToken == null || deviceToken.isEmpty()) {
+            System.out.println("DEBUG: Empfangener Token ist leer.");
+            return;
+        }
+
+        // 1. Token bereinigen (Anführungszeichen entfernen)
         String cleanToken = deviceToken.replace("\"", "").trim();
 
-        // 2. User aus Security Context holen
-        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        // 2. User-ID direkt aus dem Principal holen (Vermeidet unnötige Queries)
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!(principal instanceof User)) {
+            System.out.println("DEBUG: Principal ist keine User-Instanz");
+            return;
+        }
 
-        // 3. User frisch aus der DB laden, um sicherzugehen, dass wir die ID haben
-        User dbUser = repository.findById(user.getId())
-                .orElseThrow(() -> new EntityNotFoundException("User nicht gefunden"));
+        Integer userId = ((User) principal).getId();
 
-        // 4. Token speichern
-        dbUser.setDeviceToken(cleanToken);
-        repository.save(dbUser);
+        // 3. Nur ein einziges Update-Statement ausführen
+        // Wir nutzen hier ein direktes Update im Repository, um die Hibernate-Schleife zu umgehen
+        repository.updateDeviceToken(userId, cleanToken);
 
-        // 5. LOGGING: Damit du in Railway siehst, was passiert
-        System.out.println("DEBUG: Token registriert für: " + dbUser.getEmail());
-        System.out.println("DEBUG: Gereinigter Token: " + cleanToken);
+        System.out.println("DEBUG: Token erfolgreich für User " + userId + " aktualisiert.");
 
-        // 6. Push senden mit dem GEREINIGTEN Token
+        // 4. Test-Push senden
         try {
-            fcmService.sendPushNotification(cleanToken, "System Check", "Verbindung zum Backend steht! 🚀");
+            fcmService.sendPushNotification(cleanToken, "System Check", "Push-Verbindung ist aktiv! 🚀");
+            System.out.println("DEBUG: Test-Push an Firebase gesendet.");
         } catch (Exception e) {
-            System.err.println("Fehler beim Senden des Test-Pushs: " + e.getMessage());
+            System.err.println("DEBUG: Firebase Fehler: " + e.getMessage());
         }
     }
 }
