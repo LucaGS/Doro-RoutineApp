@@ -21,6 +21,7 @@ public class Activity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+    private String imageName;
     private String name;
     private String description;
     private Integer duration;
@@ -34,5 +35,6 @@ public class Activity {
         this.description = request.getDescription();
         this.duration = request.getDuration();
         this.name = request.getName();
+        this.imageName = request.getImageName();
     }
 }

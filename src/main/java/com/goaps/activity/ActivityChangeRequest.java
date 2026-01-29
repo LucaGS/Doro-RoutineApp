@@ -9,4 +9,5 @@ public class ActivityChangeRequest {
     private String description;
     private Integer duration;
     private Integer position;
+    private  String imageName;
 }

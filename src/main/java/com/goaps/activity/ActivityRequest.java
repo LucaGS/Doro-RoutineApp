@@ -12,4 +12,5 @@ public class ActivityRequest {
     private String description;
     private Integer duration;
     private Integer position;
+    private String imgName;
 }
