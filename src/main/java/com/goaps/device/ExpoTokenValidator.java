@@ -1,12 +1,14 @@
 package com.goaps.device;
 
 public final class ExpoTokenValidator {
-    private static final String PREFIX = "ExpoPushToken[";
+    private static final String EXPO_PREFIX = "ExpoPushToken[";
+    private static final String EXPONENT_PREFIX = "ExponentPushToken[";
 
     private ExpoTokenValidator() {
     }
 
     public static boolean isExpoPushToken(String token) {
-        return token != null && token.startsWith(PREFIX);
+        if (token == null) return false;
+        return token.startsWith(EXPO_PREFIX) || token.startsWith(EXPONENT_PREFIX);
     }
 }

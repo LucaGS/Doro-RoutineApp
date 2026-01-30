@@ -28,7 +28,7 @@ public class DeviceTokenService {
             throw new IllegalArgumentException("Token is empty");
         }
         if (!ExpoTokenValidator.isExpoPushToken(token)) {
-            throw new IllegalArgumentException("Token is not a valid Expo push token");
+            throw new IllegalArgumentException("Token is not a valid Expo push token (expects ExpoPushToken[...] or ExponentPushToken[...])");
         }
 
         DeviceToken entity = repository.findByToken(token)
