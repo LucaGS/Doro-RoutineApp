@@ -7,8 +7,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.goaps.device.DeviceTokenRequest;
-
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
@@ -29,10 +27,10 @@ public class AuthenticationController {
     }
 
     @PostMapping("/DeviceToken")
-    public ResponseEntity<Void> setDeviceToken(
-            @RequestBody DeviceTokenRequest request
+    public ResponseEntity<Void>SetDeviceToken(
+            @RequestBody String deviceToken
     ){
-        service.setDeviceToken(request);
+        service.SetDeviceToken(deviceToken);
         return  ResponseEntity.ok().build();
     }
 
