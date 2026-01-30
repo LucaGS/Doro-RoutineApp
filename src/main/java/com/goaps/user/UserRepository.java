@@ -12,8 +12,4 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByEmail(String email);
-    @Modifying
-    @Transactional
-    @Query("UPDATE User u SET u.deviceToken = :token WHERE u.id = :id")
-    void updateDeviceToken(@Param("id") Integer id, @Param("token") String token);
 }

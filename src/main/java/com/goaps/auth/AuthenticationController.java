@@ -27,11 +27,16 @@ public class AuthenticationController {
     }
 
     @PostMapping("/DeviceToken")
-    public ResponseEntity<Void>SetDeviceToken(
+    public ResponseEntity<Void> setDeviceToken(
             @RequestBody String deviceToken
     ){
-        service.SetDeviceToken(deviceToken);
-        return  ResponseEntity.ok().build();
+        String cleanToken = deviceToken == null ? "" : deviceToken.replace("\"", "").trim();
+        try {
+            service.upsertDeviceToken(cleanToken);
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
 }
