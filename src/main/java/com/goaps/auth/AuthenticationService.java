@@ -1,13 +1,16 @@
-package com.goaps.auth;
+﻿package com.goaps.auth;
 
-import com.goaps.config.FcmService;
 import com.goaps.config.JwtService;
+import com.goaps.device.DeviceTokenRequest;
+import com.goaps.device.DeviceTokenService;
+import com.goaps.device.ExpoTokenValidator;
 import com.goaps.user.Role;
 import com.goaps.user.User;
 import com.goaps.user.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,12 +20,14 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class AuthenticationService {
+    private static final Logger log = LoggerFactory.getLogger(AuthenticationService.class);
+
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
-    @Autowired
-    private FcmService fcmService;
+    private final DeviceTokenService deviceTokenService;
+
     public AuthenticationResponse register(RegisterRequest request) {
         var user = User.builder()
                 .firstname(request.getFirstname())
@@ -33,53 +38,35 @@ public class AuthenticationService {
                 .build();
         repository.save(user);
         var jwtToken = jwtService.generateToken(user);
-        return  AuthenticationResponse.builder().token(jwtToken)
-                .build();
+        return AuthenticationResponse.builder().token(jwtToken).build();
     }
 
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
                 request.getEmail(),
                 request.getPassword()
-            )
-        );
+        ));
         var user = repository.findByEmail(request.getEmail()).orElseThrow();
         var jwtToken = jwtService.generateToken(user);
-        return  AuthenticationResponse.builder().token(jwtToken)
-                .build();
-
+        return AuthenticationResponse.builder().token(jwtToken).build();
     }
 
-    public void SetDeviceToken(String deviceToken) {
-        if (deviceToken == null || deviceToken.isEmpty()) {
-            System.out.println("DEBUG: Empfangener Token ist leer.");
+    public void setDeviceToken(DeviceTokenRequest request) {
+        if (request == null || request.getToken() == null || request.getToken().isEmpty()) {
+            log.warn("Received empty device token payload");
             return;
         }
 
-        // 1. Token bereinigen (Anführungszeichen entfernen)
-        String cleanToken = deviceToken.replace("\"", "").trim();
-
-        // 2. User-ID direkt aus dem Principal holen (Vermeidet unnötige Queries)
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        if (!(principal instanceof User)) {
-            System.out.println("DEBUG: Principal ist keine User-Instanz");
-            return;
+        if (!(principal instanceof User user)) {
+            throw new EntityNotFoundException("Authenticated user not found");
         }
 
-        Integer userId = ((User) principal).getId();
-
-        // 3. Nur ein einziges Update-Statement ausführen
-        // Wir nutzen hier ein direktes Update im Repository, um die Hibernate-Schleife zu umgehen
-        repository.updateDeviceToken(userId, cleanToken);
-
-        System.out.println("DEBUG: Token erfolgreich für User " + userId + " aktualisiert.");
-
-        // 4. Test-Push senden
-        try {
-            fcmService.sendPushNotification(cleanToken, "System Check", "Push-Verbindung ist aktiv! 🚀");
-            System.out.println("DEBUG: Test-Push an Firebase gesendet.");
-        } catch (Exception e) {
-            System.err.println("DEBUG: Firebase Fehler: " + e.getMessage());
+        var saved = deviceTokenService.upsertToken(user, request);
+        if (!ExpoTokenValidator.isExpoPushToken(saved.getToken())) {
+            log.warn("Stored invalid Expo token {} as disabled for user {}", saved.getToken(), user.getId());
+        } else {
+            log.info("Token upserted for user {}", user.getId());
         }
     }
 }
