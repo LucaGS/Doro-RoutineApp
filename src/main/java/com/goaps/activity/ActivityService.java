@@ -2,11 +2,12 @@ package com.goaps.activity;
 
 import com.goaps.routine.Routine;
 import com.goaps.routine.RoutineRepository;
+import com.goaps.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -15,9 +16,31 @@ import java.util.stream.Collectors;
 public class ActivityService {
     private final ActivityRepository activityRepository;
     private final RoutineRepository routineRepository;
+
+    /**
+     * Lädt eine Routine nur, wenn sie dem aktuell eingeloggten Benutzer gehört.
+     */
+    private Routine getOwnedRoutine(Integer routineId) {
+        if (routineId == null) {
+            throw new EntityNotFoundException("Routine not found");
+        }
+        return routineRepository.findByIdAndUser_Id(routineId, CurrentUser.get().getId())
+                .orElseThrow(() -> new EntityNotFoundException("Routine not found"));
+    }
+
+    /**
+     * Lädt eine Aktivität nur, wenn ihre Routine dem aktuell eingeloggten Benutzer gehört.
+     */
+    private Activity getOwnedActivity(Integer activityId) {
+        if (activityId == null) {
+            throw new EntityNotFoundException("Activity not found");
+        }
+        return activityRepository.findByIdAndRoutine_User_Id(activityId, CurrentUser.get().getId())
+                .orElseThrow(() -> new EntityNotFoundException("Activity not found"));
+    }
+
     public ActivityResponse create(ActivityRequest request){
-        Routine routine = routineRepository.findById(request.getRoutineId())
-                .orElseThrow(() -> new RuntimeException("Routine nicht gefunden"));
+        Routine routine = getOwnedRoutine(request.getRoutineId());
 
         Activity activity = Activity.builder()
                 .routine(routine)
@@ -29,52 +52,52 @@ public class ActivityService {
 
        activity =  activityRepository.save(activity);
 
-       return ActivityResponse.builder()
-               .position(activity.getPosition())
-               .id(activity.getId())
-               .name(activity.getName())
-               .description(activity.getDescription())
-               .duration(activity.getDuration())
-               .build();
+       return toResponse(activity);
     }
-    public List<ActivityResponse> getAllForRoutine(int routineId) {
-        List<Activity> activities = activityRepository.findAllByRoutine_Id(routineId);
-        if (activities == null || activities.isEmpty()) {
-            return new ArrayList<>();
-        }
 
-        return activities.stream()
-                .map(activity -> ActivityResponse.builder()
-                        .position(activity.getPosition())
-                        .id(activity.getId())
-                        .name(activity.getName())
-                        .description(activity.getDescription())
-                        .duration(activity.getDuration())
-                        .build())
+    public List<ActivityResponse> getAllForRoutine(int routineId) {
+        Routine routine = getOwnedRoutine(routineId);
+        return activityRepository.findAllByRoutine_Id(routine.getId()).stream()
+                .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public void updatePositions(List<PositionChangeRequest> requests) {
         requests.forEach(request ->{
-            Activity activity = activityRepository.findById(request.getActivityId()).orElseThrow();
+            Activity activity = getOwnedActivity(request.getActivityId());
             activity.setPosition(request.getPosition());
             activityRepository.save(activity);
         });
     }
 
     public void update(ActivityChangeRequest request) {
-        Activity activity = activityRepository.findById(request.getId())
-                .orElseThrow(()-> new EntityNotFoundException("Activity not found"));
+        Activity activity = getOwnedActivity(request.getId());
         activity.updateFrom(request);
+        activityRepository.save(activity);
     }
+
     public void delete (int id){
-        Activity activity = activityRepository.findById(id)
-                .orElseThrow(()-> new EntityNotFoundException("Activity not found"));
+        Activity activity = getOwnedActivity(id);
         activityRepository.delete(activity);
     }
 
+    /**
+     * Löscht alle Aktivitäten einer Routine. Die Besitzprüfung der Routine
+     * erfolgt im Aufrufer (RoutineService.delete).
+     */
     public void delete (Routine routine){
         List<Activity> activityList = activityRepository.findAllByRoutine_Id(routine.getId());
         activityRepository.deleteAll(activityList);
+    }
+
+    private ActivityResponse toResponse(Activity activity) {
+        return ActivityResponse.builder()
+                .position(activity.getPosition())
+                .id(activity.getId())
+                .name(activity.getName())
+                .description(activity.getDescription())
+                .duration(activity.getDuration())
+                .build();
     }
 }

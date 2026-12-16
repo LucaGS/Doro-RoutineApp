@@ -8,19 +8,14 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+    show-sql: false
 
 jwt:
   secret-key: ${JWT_SECRET_KEY}
 
 logging:
   level:
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
-    com.goaps.config: DEBUG
+    com.goaps.config: INFO
 
 server:
   port: ${PORT:8080}
