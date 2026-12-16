@@ -1,5 +1,9 @@
 package com.goaps.activity;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
+import org.springframework.validation.annotation.Validated;
+
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -7,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @AllArgsConstructor
+@Validated
 @RestController
 @RequestMapping("api/v1/Activity")
 public class ActivityController {
@@ -15,7 +20,7 @@ public class ActivityController {
 
     @PostMapping()
     public ResponseEntity<ActivityResponse> Create(
-            @RequestBody ActivityRequest request
+            @Valid @RequestBody ActivityRequest request
     ){
         return ResponseEntity.ok(activityService.create(request));
     }
@@ -27,14 +32,14 @@ public class ActivityController {
 
     @PostMapping("/UpdateActivityOrder")
     public ResponseEntity<Void> updateActivityPositions(
-            @RequestBody List<PositionChangeRequest> requests
+            @RequestBody @Size(max = 500) List<@Valid PositionChangeRequest> requests
     ){
         activityService.updatePositions(requests);
         return ResponseEntity.ok().build();
     }
     @PutMapping("/Update")
     public ResponseEntity<Void>update(
-            @RequestBody ActivityChangeRequest request
+            @Valid @RequestBody ActivityChangeRequest request
     ){
         activityService.update(request);
         return ResponseEntity.ok().build();

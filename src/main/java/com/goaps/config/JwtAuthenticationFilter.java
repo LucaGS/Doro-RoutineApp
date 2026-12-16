@@ -34,7 +34,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull FilterChain filterChain)
             throws ServletException, IOException {
         final String authHeader = request.getHeader("Authorization");
-        log.debug("Auth header: {}", authHeader);
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             log.debug("No valid auth header found");
@@ -43,7 +42,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         final String jwt = authHeader.substring(7);
-        log.debug("JWT token: {}", jwt);
 
         try {
             final String userEmail = jwtService.extractUsername(jwt);
@@ -69,7 +67,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception e) {
-            log.error("Error processing JWT token", e);
+            // Kein Stacktrace und kein Token im Log, nur der Fehlertyp
+            log.debug("JWT rejected: {}", e.getClass().getSimpleName());
         }
 
         filterChain.doFilter(request, response);

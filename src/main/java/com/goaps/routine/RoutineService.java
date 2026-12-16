@@ -4,14 +4,13 @@ package com.goaps.routine;
 // Importiert benötigte Klassen aus anderen Modulen und Bibliotheken
 import com.goaps.activity.Activity;
 import com.goaps.activity.ActivityService;
+import com.goaps.user.CurrentUser;
 import com.goaps.user.User;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 // Lombok-Annotation: Generiert automatisch einen Konstruktor mit allen Feldern
@@ -33,7 +32,7 @@ public class RoutineService {
      */
     public RoutineResponse create(RoutineRequest request) {
         // Ermittelt den aktuell authentifizierten Benutzer aus dem Security Context
-        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        User user = CurrentUser.get();
 
         // Erstellt ein neues Routine-Objekt mit Name, Beschreibung und zugehörigem Benutzer
         var routine = Routine.builder()
@@ -58,12 +57,11 @@ public class RoutineService {
      */
     public List<RoutineResponse> listAllUserRoutines() {
         // Holt den aktuell eingeloggten Benutzer
-        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        User user = CurrentUser.get();
 
         // Filtert Routinen nach Benutzer und mappt sie in RoutineResponse
-        return repository.findAll()
+        return repository.findAllByUser_Id(user.getId())
                 .stream()
-                .filter(routine -> Objects.equals(routine.getUser().getId(), user.getId()))
                 .map(routine -> new RoutineResponse(
                         routine.getId(),
                         routine.getName(),
@@ -72,17 +70,27 @@ public class RoutineService {
                 .collect(Collectors.toList());
     }
    
-    public void delete(int id) {
+    /**
+     * Lädt eine Routine nur, wenn sie dem aktuell eingeloggten Benutzer gehört.
+     * Fremde und nicht vorhandene Routinen werden gleich behandelt (404).
+     */
+    public Routine getOwnedRoutine(Integer id) {
+        User user = CurrentUser.get();
+        if (id == null) {
+            throw new EntityNotFoundException("Routine not found");
+        }
+        return repository.findByIdAndUser_Id(id, user.getId())
+                .orElseThrow(() -> new EntityNotFoundException("Routine not found"));
+    }
 
-        Routine routine = repository.findById(id)
-                .orElseThrow(()->new EntityNotFoundException("Routine not found"));
+    public void delete(int id) {
+        Routine routine = getOwnedRoutine(id);
         activityService.delete(routine);
         repository.delete(routine);
     }
 
     public void update(RoutineChangeRequest request) {
-        Routine routine = repository.findById(request.getId())
-                .orElseThrow(()-> new EntityNotFoundException("Routine not found"));
+        Routine routine = getOwnedRoutine(request.getId());
         routine.setDescription(request.getDescription());
         routine.setName(request.getName());
         repository.save(routine);

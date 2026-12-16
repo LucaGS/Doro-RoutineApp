@@ -1,5 +1,6 @@
 package com.goaps.Routine;
 
+import com.goaps.activity.ActivityService;
 import com.goaps.routine.*;
 import com.goaps.user.Role;
 import com.goaps.user.User;
@@ -29,6 +30,8 @@ public class RoutineServiceTests {
     private RoutineRepository routineRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private ActivityService activityService;
     @Mock
     private SecurityContext securityContext;
     @Mock
@@ -86,7 +89,7 @@ public class RoutineServiceTests {
     void listAllUserRoutines_ShouldReturnUserRoutines() {
         // Arrange
         List<Routine> routines = Arrays.asList(testRoutine);
-        when(routineRepository.findAll()).thenReturn(routines);
+        when(routineRepository.findAllByUser_Id(testUser.getId())).thenReturn(routines);
 
         // Act
         List<RoutineResponse> response = routineService.listAllUserRoutines();
@@ -99,4 +102,31 @@ public class RoutineServiceTests {
         assertEquals(testRoutine.getDescription(), response.get(0).getDescription());
     }
 
+    @Test
+    void updateRoutine_OfOtherUser_ShouldThrowNotFoundAndNotSave() {
+        RoutineChangeRequest request = new RoutineChangeRequest(99, "Hacked", "Hacked");
+        when(routineRepository.findByIdAndUser_Id(99, testUser.getId())).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> routineService.update(request));
+        verify(routineRepository, never()).save(any(Routine.class));
+    }
+
+    @Test
+    void deleteRoutine_OfOtherUser_ShouldThrowNotFoundAndNotDelete() {
+        when(routineRepository.findByIdAndUser_Id(99, testUser.getId())).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> routineService.delete(99));
+        verify(routineRepository, never()).delete(any(Routine.class));
+        verifyNoInteractions(activityService);
+    }
+
+    @Test
+    void deleteRoutine_OwnRoutine_ShouldDeleteRoutineAndActivities() {
+        when(routineRepository.findByIdAndUser_Id(1, testUser.getId())).thenReturn(Optional.of(testRoutine));
+
+        routineService.delete(1);
+
+        verify(activityService).delete(testRoutine);
+        verify(routineRepository).delete(testRoutine);
+    }
 }
