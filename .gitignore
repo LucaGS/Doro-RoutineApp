@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets ###
+# Firebase-Service-Account nie einchecken, er kommt aus FIREBASE_SERVICE_ACCOUNT_JSON
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
