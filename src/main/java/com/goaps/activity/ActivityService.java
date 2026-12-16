@@ -49,6 +49,7 @@ public class ActivityService {
                 .description(request.getDescription())
                 .duration(request.getDuration())
                 .icon(request.getIcon() == null || request.getIcon().isBlank() ? null : request.getIcon().trim())
+                .imageName(request.getImgName() == null || request.getImgName().isBlank() ? null : request.getImgName().trim())
                 .build();
 
        activity =  activityRepository.save(activity);
@@ -100,6 +101,7 @@ public class ActivityService {
                 .description(activity.getDescription())
                 .duration(activity.getDuration())
                 .icon(activity.getIcon())
+                .imageName(activity.getImageName())
                 .build();
     }
 }

@@ -27,6 +27,8 @@ public class Activity {
     private Integer position;
     /** Kurzes Symbol (Emoji) für den Schritt. */
     private String icon;
+    /** Dateiname des Fotos, das die App lokal auf dem Gerät speichert. */
+    private String imageName;
     @ManyToOne
     @JoinColumn(name = "routine_id")
     private Routine routine;
@@ -39,6 +41,10 @@ public class Activity {
         // Nur übernehmen, wenn mitgeschickt; leerer Text entfernt das Symbol.
         if (request.getIcon() != null) {
             this.icon = request.getIcon().isBlank() ? null : request.getIcon().trim();
+        }
+        // Wie beim Symbol: leerer Text entfernt das Foto.
+        if (request.getImageName() != null) {
+            this.imageName = request.getImageName().isBlank() ? null : request.getImageName().trim();
         }
     }
 }

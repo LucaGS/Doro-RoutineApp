@@ -13,4 +13,5 @@ public class ActivityResponse {
     private Integer duration;
     private Integer position;
     private String icon;
+    private String imageName;
 }

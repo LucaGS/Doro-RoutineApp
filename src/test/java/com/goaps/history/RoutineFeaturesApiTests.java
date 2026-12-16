@@ -120,6 +120,41 @@ class RoutineFeaturesApiTests {
     }
 
     @Test
+    void activityPhotoName_IsStoredUpdatedAndCleared() throws Exception {
+        String auth = token("photo@example.com");
+        String routine = mvc.perform(post("/api/v1/Routine").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Abend\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int routineId = JsonPath.read(routine, "$.id");
+
+        String activity = mvc.perform(post("/api/v1/Activity").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"routineId\":" + routineId + ",\"name\":\"Zähne\",\"duration\":120,"
+                                + "\"position\":0,\"imgName\":\"zaehne.jpg\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageName").value("zaehne.jpg"))
+                .andReturn().getResponse().getContentAsString();
+        int activityId = JsonPath.read(activity, "$.id");
+
+        // Die App schickt beim Bearbeiten ebenfalls "imgName".
+        mvc.perform(put("/api/v1/Activity/Update").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + activityId + ",\"name\":\"Zähne\",\"duration\":120,"
+                                + "\"position\":0,\"imgName\":\"neu.jpg\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/Activity/routine/" + routineId).header("Authorization", auth))
+                .andExpect(jsonPath("$[0].imageName").value("neu.jpg"));
+
+        mvc.perform(put("/api/v1/Activity/Update").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + activityId + ",\"name\":\"Zähne\",\"duration\":120,"
+                                + "\"position\":0,\"imgName\":\"\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/Activity/routine/" + routineId).header("Authorization", auth))
+                .andExpect(jsonPath("$[0].imageName").doesNotExist());
+    }
+
+    @Test
     void invalidScheduleAndColor_Return400() throws Exception {
         String auth = token("invalid@example.com");
         mvc.perform(post("/api/v1/Routine").header("Authorization", auth)
