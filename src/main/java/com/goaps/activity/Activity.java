@@ -25,6 +25,8 @@ public class Activity {
     private String description;
     private Integer duration;
     private Integer position;
+    /** Kurzes Symbol (Emoji) für den Schritt. */
+    private String icon;
     @ManyToOne
     @JoinColumn(name = "routine_id")
     private Routine routine;
@@ -34,5 +36,9 @@ public class Activity {
         this.description = request.getDescription();
         this.duration = request.getDuration();
         this.name = request.getName();
+        // Nur übernehmen, wenn mitgeschickt; leerer Text entfernt das Symbol.
+        if (request.getIcon() != null) {
+            this.icon = request.getIcon().isBlank() ? null : request.getIcon().trim();
+        }
     }
 }

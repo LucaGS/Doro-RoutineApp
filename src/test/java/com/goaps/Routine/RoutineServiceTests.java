@@ -104,7 +104,7 @@ public class RoutineServiceTests {
 
     @Test
     void updateRoutine_OfOtherUser_ShouldThrowNotFoundAndNotSave() {
-        RoutineChangeRequest request = new RoutineChangeRequest(99, "Hacked", "Hacked");
+        RoutineChangeRequest request = RoutineChangeRequest.builder().id(99).name("Hacked").description("Hacked").build();
         when(routineRepository.findByIdAndUser_Id(99, testUser.getId())).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class, () -> routineService.update(request));
@@ -128,5 +128,37 @@ public class RoutineServiceTests {
 
         verify(activityService).delete(testRoutine);
         verify(routineRepository).delete(testRoutine);
+    }
+
+    @Test
+    void updateRoutine_WithoutNewFields_ShouldKeepColorAndSchedule() {
+        testRoutine.setColor("#0F766E");
+        testRoutine.setScheduleDays(31);
+        testRoutine.setScheduleTime("07:30");
+        when(routineRepository.findByIdAndUser_Id(1, testUser.getId())).thenReturn(Optional.of(testRoutine));
+
+        routineService.update(RoutineChangeRequest.builder().id(1).name("Neu").description("D").build());
+
+        assertEquals("Neu", testRoutine.getName());
+        assertEquals("#0F766E", testRoutine.getColor());
+        assertEquals(31, testRoutine.getScheduleDays());
+        assertEquals("07:30", testRoutine.getScheduleTime());
+    }
+
+    @Test
+    void updateRoutine_WithEmptyValues_ShouldClearColorAndSchedule() {
+        testRoutine.setColor("#0F766E");
+        testRoutine.setScheduleDays(31);
+        testRoutine.setScheduleTime("07:30");
+        when(routineRepository.findByIdAndUser_Id(1, testUser.getId())).thenReturn(Optional.of(testRoutine));
+
+        routineService.update(RoutineChangeRequest.builder()
+                .id(1).name("Neu").description("D").color("").scheduleDays(0).scheduleTime("").reminderEnabled(false)
+                .build());
+
+        assertNull(testRoutine.getColor());
+        assertEquals(0, testRoutine.getScheduleDays());
+        assertNull(testRoutine.getScheduleTime());
+        assertFalse(testRoutine.getReminderEnabled());
     }
 }
