@@ -1,13 +1,19 @@
 package com.goaps.activity;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Data
 public class ActivityRequest {
     private Integer routineId;
@@ -23,4 +29,8 @@ public class ActivityRequest {
     private Integer position;
     @Size(max = 16)
     private String icon;
+    /** Die App schickt "imgName", ältere Stände "imageName". */
+    @JsonAlias("imageName")
+    @Size(max = 255)
+    private String imgName;
 }

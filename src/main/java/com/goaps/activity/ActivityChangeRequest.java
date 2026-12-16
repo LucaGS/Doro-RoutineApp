@@ -1,5 +1,7 @@
 package com.goaps.activity;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -21,4 +23,8 @@ public class ActivityChangeRequest {
     private Integer position;
     @Size(max = 16)
     private String icon;
+    /** Die App schickt "imgName", ältere Stände "imageName". */
+    @JsonAlias("imgName")
+    @Size(max = 255)
+    private String imageName;
 }
