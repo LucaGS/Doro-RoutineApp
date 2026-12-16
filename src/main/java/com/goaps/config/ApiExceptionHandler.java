@@ -2,6 +2,7 @@ package com.goaps.config;
 
 import com.goaps.auth.EmailAlreadyRegisteredException;
 import com.goaps.auth.TooManyLoginAttemptsException;
+import com.goaps.device.InvalidDeviceTokenException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpHeaders;
@@ -58,5 +59,10 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
                 .body(Map.of("error", e.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidDeviceTokenException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidDeviceToken(InvalidDeviceTokenException e) {
+        return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
     }
 }

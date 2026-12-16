@@ -25,9 +25,12 @@ class AuthenticationApiTests {
     private MockMvc mvc;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private com.goaps.device.DeviceTokenRepository deviceTokenRepository;
 
     @BeforeEach
     void clean() {
+        deviceTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 

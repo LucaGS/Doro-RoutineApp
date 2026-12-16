@@ -1,6 +1,7 @@
 package com.goaps.auth;
 
 import com.goaps.config.JwtService;
+import com.goaps.device.DeviceTokenService;
 import com.goaps.user.Role;
 import com.goaps.user.User;
 import com.goaps.user.UserRepository;
@@ -12,6 +13,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
@@ -23,6 +25,7 @@ public class AuthenticationService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final LoginAttemptService loginAttemptService;
+    private final DeviceTokenService deviceTokenService;
 
     static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
@@ -76,9 +79,12 @@ public class AuthenticationService {
     /**
      * Entwertet alle bisher ausgestellten Tokens des Benutzers.
      */
+    @Transactional
     public void logout(User user) {
         User stored = repository.findById(user.getId()).orElseThrow();
         stored.setTokenVersion(stored.currentTokenVersion() + 1);
         repository.save(stored);
+        // Abgemeldete Geräte sollen keine Push-Nachrichten mehr bekommen
+        deviceTokenService.removeAllForUser(stored);
     }
 }
