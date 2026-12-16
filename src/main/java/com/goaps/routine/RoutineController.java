@@ -1,5 +1,7 @@
 package com.goaps.routine;
 
+import jakarta.validation.Valid;
+
 import com.goaps.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +19,7 @@ public class RoutineController {
 
     @PostMapping()
     public ResponseEntity<RoutineResponse> Create(
-            @RequestBody RoutineRequest request
+            @Valid @RequestBody RoutineRequest request
     ){
         return ResponseEntity.ok(routineService.create(request));
     }
@@ -28,7 +30,7 @@ public class RoutineController {
 
     @PutMapping("/Update")
     public ResponseEntity<Void> updateRoutine(
-            @RequestBody RoutineChangeRequest request
+            @Valid @RequestBody RoutineChangeRequest request
     ){
         routineService.update(request);
         return ResponseEntity.ok().build();
