@@ -2,6 +2,7 @@ package com.goaps.config;
 
 import com.goaps.auth.EmailAlreadyRegisteredException;
 import com.goaps.auth.TooManyLoginAttemptsException;
+import com.goaps.reward.NotEnoughStarsException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpHeaders;
@@ -41,6 +42,16 @@ public class ApiExceptionHandler {
             HttpMessageNotReadableException.class})
     public ResponseEntity<Map<String, Object>> handleBadRequest(Exception e) {
         return ResponseEntity.badRequest().body(Map.of("error", "Ungültige Eingabe"));
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidRequest(InvalidRequestException e) {
+        return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+    }
+
+    @ExceptionHandler(NotEnoughStarsException.class)
+    public ResponseEntity<Map<String, Object>> handleNotEnoughStars(NotEnoughStarsException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));
     }
 
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
