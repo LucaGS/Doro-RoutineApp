@@ -1,5 +1,6 @@
 package com.goaps.auth;
 
+import com.goaps.user.CurrentUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -27,4 +28,9 @@ public class AuthenticationController {
         return ResponseEntity.ok(service.authenticate(request));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout() {
+        service.logout(CurrentUser.get());
+        return ResponseEntity.noContent().build();
+    }
 }

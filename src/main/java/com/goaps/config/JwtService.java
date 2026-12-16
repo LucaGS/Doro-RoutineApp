@@ -6,6 +6,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import com.goaps.user.User;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -41,8 +42,14 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+    static final String TOKEN_VERSION_CLAIM = "tv";
+
     public String generateToken(UserDetails userDetails){
-        return generateToken(new HashMap<>(),userDetails);
+        Map<String, Object> claims = new HashMap<>();
+        if (userDetails instanceof User user) {
+            claims.put(TOKEN_VERSION_CLAIM, user.currentTokenVersion());
+        }
+        return generateToken(claims, userDetails);
     }
     private SecretKey getSignInKey() {
         try {
@@ -68,8 +75,17 @@ public class JwtService {
 
     }
     public boolean isTokenValid(String token, UserDetails userDetails){
-        final String username = extractUsername(token);
-        return ( username.equals(userDetails.getUsername())&& !isTokenExpired(token));
+        final Claims claims = extractAllClaims(token);
+        if (!userDetails.getUsername().equals(claims.getSubject())
+                || claims.getExpiration() == null
+                || claims.getExpiration().before(new Date())) {
+            return false;
+        }
+        if (userDetails instanceof User user) {
+            Integer version = claims.get(TOKEN_VERSION_CLAIM, Integer.class);
+            return version != null && version == user.currentTokenVersion();
+        }
+        return true;
     }
 
     private boolean isTokenExpired(String token) {

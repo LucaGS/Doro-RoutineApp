@@ -72,4 +72,13 @@ public class AuthenticationService {
                 .build();
 
     }
+
+    /**
+     * Entwertet alle bisher ausgestellten Tokens des Benutzers.
+     */
+    public void logout(User user) {
+        User stored = repository.findById(user.getId()).orElseThrow();
+        stored.setTokenVersion(stored.currentTokenVersion() + 1);
+        repository.save(stored);
+    }
 }

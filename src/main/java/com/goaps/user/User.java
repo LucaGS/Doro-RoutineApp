@@ -29,6 +29,14 @@ public class User implements UserDetails {
     private  String password;
     @Enumerated(EnumType.STRING)
     private Role role;
+    /**
+     * Wird bei Logout erhöht. Tokens mit älterer Version sind ungültig.
+     */
+    private Integer tokenVersion;
+
+    public int currentTokenVersion() {
+        return tokenVersion == null ? 0 : tokenVersion;
+    }
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority(role.name()));
