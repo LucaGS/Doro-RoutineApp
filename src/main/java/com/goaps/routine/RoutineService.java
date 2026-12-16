@@ -39,15 +39,16 @@ public class RoutineService {
                 .name(request.getName())               // Name der Routine
                 .description(request.getDescription()) // Beschreibung der Routine
                 .user(user)                            // Verknüpfung zur User-Entität
+                .color(blankToNull(request.getColor()))
+                .icon(blankToNull(request.getIcon()))
+                .scheduleDays(request.getScheduleDays() == null ? 0 : request.getScheduleDays())
+                .scheduleTime(blankToNull(request.getScheduleTime()))
+                .reminderEnabled(Boolean.TRUE.equals(request.getReminderEnabled()))
                 .build();
 
         // Speichert die Routine in der Datenbank und gibt das gespeicherte Objekt zurück
         routine = repository.save(routine);
-        return RoutineResponse.builder()
-                .id(routine.getId())
-                .name(routine.getName())
-                .description(routine.getDescription())
-                .build();
+        return toResponse(routine);
     }
 
     /**
@@ -62,11 +63,7 @@ public class RoutineService {
         // Filtert Routinen nach Benutzer und mappt sie in RoutineResponse
         return repository.findAllByUser_Id(user.getId())
                 .stream()
-                .map(routine -> new RoutineResponse(
-                        routine.getId(),
-                        routine.getName(),
-                        routine.getDescription()
-                ))
+                .map(RoutineService::toResponse)
                 .collect(Collectors.toList());
     }
    
@@ -93,6 +90,31 @@ public class RoutineService {
         Routine routine = getOwnedRoutine(request.getId());
         routine.setDescription(request.getDescription());
         routine.setName(request.getName());
+        // Neue Felder nur übernehmen, wenn sie mitgeschickt werden. So löschen
+        // ältere App-Versionen, die nur Name und Beschreibung kennen, keine
+        // Farben oder Zeitpläne. Leerer Text bzw. 0 entfernt einen Wert.
+        if (request.getColor() != null) routine.setColor(blankToNull(request.getColor()));
+        if (request.getIcon() != null) routine.setIcon(blankToNull(request.getIcon()));
+        if (request.getScheduleDays() != null) routine.setScheduleDays(request.getScheduleDays());
+        if (request.getScheduleTime() != null) routine.setScheduleTime(blankToNull(request.getScheduleTime()));
+        if (request.getReminderEnabled() != null) routine.setReminderEnabled(request.getReminderEnabled());
         repository.save(routine);
+    }
+
+    static RoutineResponse toResponse(Routine routine) {
+        return RoutineResponse.builder()
+                .id(routine.getId())
+                .name(routine.getName())
+                .description(routine.getDescription())
+                .color(routine.getColor())
+                .icon(routine.getIcon())
+                .scheduleDays(routine.getScheduleDays() == null ? 0 : routine.getScheduleDays())
+                .scheduleTime(routine.getScheduleTime())
+                .reminderEnabled(Boolean.TRUE.equals(routine.getReminderEnabled()))
+                .build();
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

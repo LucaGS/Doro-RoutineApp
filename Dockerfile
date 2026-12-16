@@ -4,9 +4,11 @@ WORKDIR /app
 COPY . .
 RUN mvn clean package -DskipTests
 
-# Run-Stage: Nur die fertige JAR wird übernommen
-FROM eclipse-temurin:21-jdk-alpine
+# Run-Stage: Nur die fertige JAR wird übernommen, mit JRE statt JDK und ohne Root
+FROM eclipse-temurin:21-jre-alpine
+RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build --chown=app:app /app/target/*.jar app.jar
+USER app
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

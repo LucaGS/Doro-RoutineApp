@@ -21,4 +21,6 @@ public class ActivityRequest {
     @PositiveOrZero
     @Max(10000)
     private Integer position;
+    @Size(max = 16)
+    private String icon;
 }

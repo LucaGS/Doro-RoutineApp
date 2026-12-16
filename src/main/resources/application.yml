@@ -4,7 +4,7 @@ spring:
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://postgres:5432/auth_db}
     username: ${DATABASE_USERNAME:${POSTGRES_USER:postgres}}
-    password: ${DATABASE_PASSWORD:${POSTGRES_PASSWORD:yourpassword}}
+    password: ${DATABASE_PASSWORD:${POSTGRES_PASSWORD}}
   jpa:
     hibernate:
       ddl-auto: update

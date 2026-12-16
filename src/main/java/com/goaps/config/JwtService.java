@@ -3,9 +3,10 @@ package com.goaps.config;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import com.goaps.user.User;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -41,35 +42,68 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+    static final String TOKEN_VERSION_CLAIM = "tv";
+
     public String generateToken(UserDetails userDetails){
-        return generateToken(new HashMap<>(),userDetails);
-    }
-    private SecretKey getSignInKey() {
-        try {
-            byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-            return Keys.hmacShaKeyFor(keyBytes);
-        } catch (Exception e) {
-            // If the key is not valid Base64, use it directly
-            return Keys.hmacShaKeyFor(secretKey.getBytes());
+        Map<String, Object> claims = new HashMap<>();
+        if (userDetails instanceof User user) {
+            claims.put(TOKEN_VERSION_CLAIM, user.currentTokenVersion());
         }
+        return generateToken(claims, userDetails);
     }
+    private SecretKey signingKey;
+
+    /**
+     * Prüft das Secret beim Start: Es muss Base64 sein und mindestens 256 Bit (32 Byte) haben.
+     * Ein ungültiges Secret verhindert den Start, statt still einen schwachen Schlüssel zu nutzen.
+     */
+    @PostConstruct
+    void initSigningKey() {
+        if (secretKey == null || secretKey.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET_KEY ist nicht gesetzt");
+        }
+        byte[] keyBytes;
+        try {
+            keyBytes = Decoders.BASE64.decode(secretKey.trim());
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("JWT_SECRET_KEY muss Base64-kodiert sein (z. B. openssl rand -base64 64)");
+        }
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException("JWT_SECRET_KEY ist zu kurz: mindestens 32 Byte (256 Bit) nötig");
+        }
+        signingKey = Keys.hmacShaKeyFor(keyBytes);
+    }
+
+    private SecretKey getSignInKey() {
+        return signingKey;
+    }
+
     public String generateToken(
             Map<String, Object> extraClaims,
             UserDetails userDetails
     ){
         return Jwts
                 .builder()
-                .setClaims(extraClaims)
-                .setSubject(userDetails.getUsername())
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 hours
-                .signWith(getSignInKey(), SignatureAlgorithm.HS256)
+                .claims(extraClaims)
+                .subject(userDetails.getUsername())
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 hours
+                .signWith(getSignInKey(), Jwts.SIG.HS256)
                 .compact();
 
     }
     public boolean isTokenValid(String token, UserDetails userDetails){
-        final String username = extractUsername(token);
-        return ( username.equals(userDetails.getUsername())&& !isTokenExpired(token));
+        final Claims claims = extractAllClaims(token);
+        if (!userDetails.getUsername().equals(claims.getSubject())
+                || claims.getExpiration() == null
+                || claims.getExpiration().before(new Date())) {
+            return false;
+        }
+        if (userDetails instanceof User user) {
+            Integer version = claims.get(TOKEN_VERSION_CLAIM, Integer.class);
+            return version != null && version == user.currentTokenVersion();
+        }
+        return true;
     }
 
     private boolean isTokenExpired(String token) {
