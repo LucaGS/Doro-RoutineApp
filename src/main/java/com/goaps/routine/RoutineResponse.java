@@ -15,4 +15,10 @@ public class RoutineResponse {
     private Integer scheduleDays;
     private String scheduleTime;
     private Boolean reminderEnabled;
+    /** Manuelle Reihenfolge in der Liste. */
+    private Integer position;
+    /** Anzahl der Schritte (Aktivitäten). */
+    private Integer activityCount;
+    /** Summe der geplanten Dauer aller Schritte in Minuten. */
+    private Integer totalDuration;
 }

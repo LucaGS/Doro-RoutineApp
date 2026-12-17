@@ -8,7 +8,9 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @AllArgsConstructor
@@ -56,6 +58,18 @@ public class ActivityService {
 
        return toResponse(activity);
     }
+
+    /** Schritte und Gesamtdauer je Routine des Benutzers, Schlüssel ist die Routinen-ID. */
+    public Map<Integer, RoutineSummary> summarizeForUser(Integer userId) {
+        Map<Integer, RoutineSummary> result = new HashMap<>();
+        for (Object[] row : activityRepository.summarizeByRoutineForUser(userId)) {
+            result.put(((Number) row[0]).intValue(),
+                    new RoutineSummary(((Number) row[1]).intValue(), ((Number) row[2]).intValue()));
+        }
+        return result;
+    }
+
+    public record RoutineSummary(int activityCount, int totalDuration) {}
 
     public List<ActivityResponse> getAllForRoutine(int routineId) {
         Routine routine = getOwnedRoutine(routineId);

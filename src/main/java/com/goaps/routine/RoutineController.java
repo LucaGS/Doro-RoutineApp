@@ -36,6 +36,15 @@ public class RoutineController {
         return ResponseEntity.ok().build();
     }
 
+    /** Speichert die manuelle Reihenfolge der Routinen des Benutzers. */
+    @PutMapping("/Order")
+    public ResponseEntity<Void> updateOrder(
+            @Valid @RequestBody RoutineOrderRequest request
+    ){
+        routineService.updateOrder(request.getRoutineIds());
+        return ResponseEntity.ok().build();
+    }
+
     @DeleteMapping("/Delete")
     public ResponseEntity<Void> deleteRoutine(@RequestBody int id){
         routineService.delete(id);
