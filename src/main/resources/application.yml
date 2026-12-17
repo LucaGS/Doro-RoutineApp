@@ -17,6 +17,11 @@ firebase:
   # Inhalt der serviceAccountKey.json (JSON oder Base64). Leer = Firebase aus.
   service-account-json: ${FIREBASE_SERVICE_ACCOUNT_JSON:${FIREBASE_CONFIG_JSON:}}
 
+expo:
+  push:
+    # Optional: Access-Token von expo.dev, nur nötig wenn "Enhanced Push Security" aktiv ist.
+    access-token: ${EXPO_ACCESS_TOKEN:}
+
 logging:
   level:
     com.goaps.config: INFO
