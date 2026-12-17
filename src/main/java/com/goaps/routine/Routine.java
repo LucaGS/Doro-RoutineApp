@@ -28,6 +28,8 @@ public class Routine {
     private String scheduleTime;
     /** Ob das Gerät zur Startzeit erinnern soll. */
     private Boolean reminderEnabled;
+    /** Manuelle Reihenfolge in der Routinen-Liste (kleiner = weiter oben). */
+    private Integer position;
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;

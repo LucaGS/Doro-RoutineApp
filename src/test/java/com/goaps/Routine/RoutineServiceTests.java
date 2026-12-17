@@ -161,4 +161,37 @@ public class RoutineServiceTests {
         assertNull(testRoutine.getScheduleTime());
         assertFalse(testRoutine.getReminderEnabled());
     }
+
+    @Test
+    void listAllUserRoutines_ShouldSortByPositionAndAddSummary() {
+        Routine a = Routine.builder().id(1).name("A").user(testUser).position(2).build();
+        Routine b = Routine.builder().id(2).name("B").user(testUser).position(0).build();
+        Routine c = Routine.builder().id(3).name("C").user(testUser).build();
+        when(routineRepository.findAllByUser_Id(testUser.getId())).thenReturn(Arrays.asList(a, c, b));
+        when(activityService.summarizeForUser(testUser.getId()))
+                .thenReturn(java.util.Map.of(1, new ActivityService.RoutineSummary(3, 25)));
+
+        List<RoutineResponse> result = routineService.listAllUserRoutines();
+
+        assertEquals(List.of(2, 1, 3), result.stream().map(RoutineResponse::getId).toList());
+        RoutineResponse first = result.get(1);
+        assertEquals(3, first.getActivityCount());
+        assertEquals(25, first.getTotalDuration());
+        assertEquals(0, result.get(0).getActivityCount());
+    }
+
+    @Test
+    void updateOrder_ShouldAssignPositionsAndIgnoreForeignIds() {
+        Routine a = Routine.builder().id(1).name("A").user(testUser).build();
+        Routine b = Routine.builder().id(2).name("B").user(testUser).build();
+        Routine c = Routine.builder().id(3).name("C").user(testUser).build();
+        when(routineRepository.findAllByUser_Id(testUser.getId())).thenReturn(Arrays.asList(a, b, c));
+
+        routineService.updateOrder(List.of(3, 99, 1));
+
+        assertEquals(0, c.getPosition());
+        assertEquals(1, a.getPosition());
+        assertEquals(2, b.getPosition());
+        verify(routineRepository).saveAll(any());
+    }
 }

@@ -10,8 +10,13 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.transaction.annotation.Transactional;
 
 // Lombok-Annotation: Generiert automatisch einen Konstruktor mit allen Feldern
 @AllArgsConstructor
@@ -34,6 +39,14 @@ public class RoutineService {
         // Ermittelt den aktuell authentifizierten Benutzer aus dem Security Context
         User user = CurrentUser.get();
 
+        // Neue Routinen landen unten in der Liste.
+        int nextPosition = repository.findAllByUser_Id(user.getId()).stream()
+                .map(Routine::getPosition)
+                .filter(p -> p != null)
+                .max(Integer::compare)
+                .map(p -> p + 1)
+                .orElse(0);
+
         // Erstellt ein neues Routine-Objekt mit Name, Beschreibung und zugehörigem Benutzer
         var routine = Routine.builder()
                 .name(request.getName())               // Name der Routine
@@ -44,6 +57,7 @@ public class RoutineService {
                 .scheduleDays(request.getScheduleDays() == null ? 0 : request.getScheduleDays())
                 .scheduleTime(blankToNull(request.getScheduleTime()))
                 .reminderEnabled(Boolean.TRUE.equals(request.getReminderEnabled()))
+                .position(nextPosition)
                 .build();
 
         // Speichert die Routine in der Datenbank und gibt das gespeicherte Objekt zurück
@@ -60,10 +74,24 @@ public class RoutineService {
         // Holt den aktuell eingeloggten Benutzer
         User user = CurrentUser.get();
 
-        // Filtert Routinen nach Benutzer und mappt sie in RoutineResponse
+        Map<Integer, ActivityService.RoutineSummary> summaries = activityService.summarizeForUser(user.getId());
+        if (summaries == null) summaries = Map.of();
+        final Map<Integer, ActivityService.RoutineSummary> stats = summaries;
+
+        // Sortiert nach manueller Reihenfolge; Routinen ohne Position (älter
+        // als die Sortierfunktion) folgen nach ID, also in Anlege-Reihenfolge.
         return repository.findAllByUser_Id(user.getId())
                 .stream()
-                .map(RoutineService::toResponse)
+                .sorted(Comparator
+                        .comparing(Routine::getPosition, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Routine::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(routine -> {
+                    RoutineResponse response = toResponse(routine);
+                    ActivityService.RoutineSummary summary = stats.get(routine.getId());
+                    response.setActivityCount(summary == null ? 0 : summary.activityCount());
+                    response.setTotalDuration(summary == null ? 0 : summary.totalDuration());
+                    return response;
+                })
                 .collect(Collectors.toList());
     }
    
@@ -101,6 +129,35 @@ public class RoutineService {
         repository.save(routine);
     }
 
+    /**
+     * Speichert die Reihenfolge: Die übergebenen IDs bekommen Position 0, 1, 2 …
+     * Fremde oder unbekannte IDs werden ignoriert, nicht genannte eigene
+     * Routinen rutschen ans Ende.
+     */
+    @Transactional
+    public void updateOrder(List<Integer> routineIds) {
+        User user = CurrentUser.get();
+        List<Routine> owned = repository.findAllByUser_Id(user.getId());
+        Map<Integer, Routine> byId = owned.stream()
+                .collect(Collectors.toMap(Routine::getId, Function.identity()));
+
+        List<Routine> ordered = new ArrayList<>();
+        for (Integer id : routineIds) {
+            Routine routine = byId.remove(id);
+            if (routine != null) ordered.add(routine);
+        }
+        byId.values().stream()
+                .sorted(Comparator
+                        .comparing(Routine::getPosition, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Routine::getId))
+                .forEach(ordered::add);
+
+        for (int i = 0; i < ordered.size(); i++) {
+            ordered.get(i).setPosition(i);
+        }
+        repository.saveAll(ordered);
+    }
+
     static RoutineResponse toResponse(Routine routine) {
         return RoutineResponse.builder()
                 .id(routine.getId())
@@ -111,6 +168,7 @@ public class RoutineService {
                 .scheduleDays(routine.getScheduleDays() == null ? 0 : routine.getScheduleDays())
                 .scheduleTime(routine.getScheduleTime())
                 .reminderEnabled(Boolean.TRUE.equals(routine.getReminderEnabled()))
+                .position(routine.getPosition())
                 .build();
     }
 
