@@ -194,4 +194,18 @@ public class RoutineServiceTests {
         assertEquals(2, b.getPosition());
         verify(routineRepository).saveAll(any());
     }
+
+    @Test
+    void createRoutine_ShouldPlaceNewRoutineBelowOlderOnesWithoutPosition() {
+        Routine a = Routine.builder().id(5).name("A").user(testUser).build();
+        Routine b = Routine.builder().id(2).name("B").user(testUser).build();
+        when(routineRepository.findAllByUser_Id(testUser.getId())).thenReturn(Arrays.asList(a, b));
+        when(routineRepository.save(any(Routine.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        RoutineResponse response = routineService.create(RoutineRequest.builder().name("Neu").build());
+
+        assertEquals(0, b.getPosition());
+        assertEquals(1, a.getPosition());
+        assertEquals(2, response.getPosition());
+    }
 }

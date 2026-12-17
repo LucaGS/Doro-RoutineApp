@@ -39,10 +39,15 @@ public class RoutineService {
         // Ermittelt den aktuell authentifizierten Benutzer aus dem Security Context
         User user = CurrentUser.get();
 
-        // Neue Routinen landen unten in der Liste.
-        int nextPosition = repository.findAllByUser_Id(user.getId()).stream()
+        // Neue Routinen landen unten in der Liste. Ältere Routinen ohne
+        // Position bekommen vorher eine, damit die neue nicht nach oben rutscht.
+        List<Routine> existing = sortedByPosition(repository.findAllByUser_Id(user.getId()));
+        if (existing.stream().anyMatch(r -> r.getPosition() == null)) {
+            for (int i = 0; i < existing.size(); i++) existing.get(i).setPosition(i);
+            repository.saveAll(existing);
+        }
+        int nextPosition = existing.stream()
                 .map(Routine::getPosition)
-                .filter(p -> p != null)
                 .max(Integer::compare)
                 .map(p -> p + 1)
                 .orElse(0);
@@ -80,11 +85,8 @@ public class RoutineService {
 
         // Sortiert nach manueller Reihenfolge; Routinen ohne Position (älter
         // als die Sortierfunktion) folgen nach ID, also in Anlege-Reihenfolge.
-        return repository.findAllByUser_Id(user.getId())
+        return sortedByPosition(repository.findAllByUser_Id(user.getId()))
                 .stream()
-                .sorted(Comparator
-                        .comparing(Routine::getPosition, Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(Routine::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(routine -> {
                     RoutineResponse response = toResponse(routine);
                     ActivityService.RoutineSummary summary = stats.get(routine.getId());
@@ -146,16 +148,22 @@ public class RoutineService {
             Routine routine = byId.remove(id);
             if (routine != null) ordered.add(routine);
         }
-        byId.values().stream()
-                .sorted(Comparator
-                        .comparing(Routine::getPosition, Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(Routine::getId))
-                .forEach(ordered::add);
+        byId.values().stream().sorted(BY_POSITION).forEach(ordered::add);
 
         for (int i = 0; i < ordered.size(); i++) {
             ordered.get(i).setPosition(i);
         }
         repository.saveAll(ordered);
+    }
+
+    private static final Comparator<Routine> BY_POSITION = Comparator
+            .comparing(Routine::getPosition, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(Routine::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+
+    private static List<Routine> sortedByPosition(List<Routine> routines) {
+        List<Routine> sorted = new ArrayList<>(routines);
+        sorted.sort(BY_POSITION);
+        return sorted;
     }
 
     static RoutineResponse toResponse(Routine routine) {
