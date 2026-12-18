@@ -16,7 +16,7 @@ public class RegisterRequest {
     @NotBlank
     @Size(max = 100)
     private String firstname;
-    @NotBlank
+    /** Optional: die App fragt nur noch nach dem Vornamen. */
     @Size(max = 100)
     private String lastname;
     @NotBlank

@@ -38,7 +38,7 @@ public class AuthenticationService {
         }
         var user = User.builder()
                 .firstname(request.getFirstname().trim())
-                .lastname(request.getLastname().trim())
+                .lastname(request.getLastname() == null ? "" : request.getLastname().trim())
                 .email(email)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(Role.USER)
