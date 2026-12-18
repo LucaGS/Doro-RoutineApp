@@ -1,5 +1,6 @@
 package com.goaps.activity;
 
+import jakarta.validation.constraints.Pattern;
 import com.fasterxml.jackson.annotation.JsonAlias;
 
 import jakarta.validation.constraints.Max;
@@ -33,4 +34,10 @@ public class ActivityRequest {
     @JsonAlias("imageName")
     @Size(max = 255)
     private String imgName;
+    /** Spotify-Lied oder -Playlist, die während der Routine läuft, z. B. spotify:track:… Leer entfernt sie. */
+    @Pattern(regexp = "^spotify:(track|playlist|album|artist|episode|show):[A-Za-z0-9]{22}$|^$")
+    private String spotifyUri;
+    /** Anzeigename dazu, z. B. "Lofi Beats · Playlist". */
+    @Size(max = 200)
+    private String spotifyTitle;
 }

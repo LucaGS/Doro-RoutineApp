@@ -52,6 +52,8 @@ public class ActivityService {
                 .duration(request.getDuration())
                 .icon(request.getIcon() == null || request.getIcon().isBlank() ? null : request.getIcon().trim())
                 .imageName(request.getImgName() == null || request.getImgName().isBlank() ? null : request.getImgName().trim())
+                .spotifyUri(blankToNull(request.getSpotifyUri()))
+                .spotifyTitle(blankToNull(request.getSpotifyUri()) == null ? null : blankToNull(request.getSpotifyTitle()))
                 .build();
 
        activity =  activityRepository.save(activity);
@@ -116,6 +118,12 @@ public class ActivityService {
                 .duration(activity.getDuration())
                 .icon(activity.getIcon())
                 .imageName(activity.getImageName())
+                .spotifyUri(activity.getSpotifyUri())
+                .spotifyTitle(activity.getSpotifyTitle())
                 .build();
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

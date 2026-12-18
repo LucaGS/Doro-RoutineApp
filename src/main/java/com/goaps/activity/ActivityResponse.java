@@ -14,4 +14,7 @@ public class ActivityResponse {
     private Integer position;
     private String icon;
     private String imageName;
+    /** Spotify-Musik, die während der Routine bzw. des Schritts läuft. */
+    private String spotifyUri;
+    private String spotifyTitle;
 }

@@ -170,4 +170,51 @@ class RoutineFeaturesApiTests {
                         .content("{\"name\":\"X\",\"scheduleDays\":200}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void spotifyMusic_SavedForRoutineAndActivity() throws Exception {
+        String auth = token("music@example.com");
+        String playlist = "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M";
+        String track = "spotify:track:4uLU6hMCjMI75M1A2tKUQC";
+
+        String routine = mvc.perform(post("/api/v1/Routine").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Morgen\",\"spotifyUri\":\"" + playlist + "\",\"spotifyTitle\":\"Hits\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.spotifyUri").value(playlist))
+                .andExpect(jsonPath("$.spotifyTitle").value("Hits"))
+                .andReturn().getResponse().getContentAsString();
+        int routineId = JsonPath.read(routine, "$.id");
+
+        // Keine gültige Spotify-Adresse: abgelehnt
+        mvc.perform(post("/api/v1/Routine").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"X\",\"spotifyUri\":\"https://evil.example\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Update ohne Musikfeld lässt die Musik stehen
+        mvc.perform(put("/api/v1/Routine/Update").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + routineId + ",\"name\":\"Morgen 2\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/Routine/all").header("Authorization", auth))
+                .andExpect(jsonPath("$[0].spotifyUri").value(playlist));
+
+        String activity = mvc.perform(post("/api/v1/Activity").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"routineId\":" + routineId + ",\"name\":\"Duschen\",\"duration\":5,\"position\":1,"
+                                + "\"spotifyUri\":\"" + track + "\",\"spotifyTitle\":\"Song\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.spotifyUri").value(track))
+                .andReturn().getResponse().getContentAsString();
+        int activityId = JsonPath.read(activity, "$.id");
+
+        // Leerer Text entfernt die Musik wieder
+        mvc.perform(put("/api/v1/Activity/Update").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + activityId + ",\"name\":\"Duschen\",\"duration\":5,\"position\":1,\"spotifyUri\":\"\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/Activity/routine/" + routineId).header("Authorization", auth))
+                .andExpect(jsonPath("$[0].spotifyUri").doesNotExist());
+    }
 }

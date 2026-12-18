@@ -30,6 +30,9 @@ public class Routine {
     private Boolean reminderEnabled;
     /** Manuelle Reihenfolge in der Routinen-Liste (kleiner = weiter oben). */
     private Integer position;
+    /** Spotify-Musik für die ganze Routine (URI wie spotify:playlist:…). */
+    private String spotifyUri;
+    private String spotifyTitle;
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;

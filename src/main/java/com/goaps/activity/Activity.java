@@ -29,6 +29,9 @@ public class Activity {
     private String icon;
     /** Dateiname des Fotos, das die App lokal auf dem Gerät speichert. */
     private String imageName;
+    /** Eigene Spotify-Musik für diesen Schritt, ersetzt die der Routine. */
+    private String spotifyUri;
+    private String spotifyTitle;
     @ManyToOne
     @JoinColumn(name = "routine_id")
     private Routine routine;
@@ -45,6 +48,13 @@ public class Activity {
         // Wie beim Symbol: leerer Text entfernt das Foto.
         if (request.getImageName() != null) {
             this.imageName = request.getImageName().isBlank() ? null : request.getImageName().trim();
+        }
+        // Musik: leerer Text entfernt sie, fehlendes Feld lässt sie unverändert.
+        if (request.getSpotifyUri() != null) {
+            boolean none = request.getSpotifyUri().isBlank();
+            this.spotifyUri = none ? null : request.getSpotifyUri().trim();
+            this.spotifyTitle = none || request.getSpotifyTitle() == null || request.getSpotifyTitle().isBlank()
+                    ? null : request.getSpotifyTitle().trim();
         }
     }
 }
