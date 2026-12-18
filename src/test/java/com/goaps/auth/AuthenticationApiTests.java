@@ -103,12 +103,31 @@ class AuthenticationApiTests {
         mvc.perform(post("/api/v1/auth/logout").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/Routine/all").header("Authorization", "Bearer " + token))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void logout_WithoutToken_IsRejected() throws Exception {
         mvc.perform(post("/api/v1/auth/logout"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_ReturnsWorkingTokenAndNeedsLogin() throws Exception {
+        String body = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(register("refresh@example.com", "richtigesPasswort")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String token = com.jayway.jsonpath.JsonPath.read(body, "$.token");
+
+        String refreshed = mvc.perform(post("/api/v1/auth/refresh").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String newToken = com.jayway.jsonpath.JsonPath.read(refreshed, "$.token");
+        mvc.perform(get("/api/v1/Routine/all").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/v1/auth/refresh"))
+                .andExpect(status().isUnauthorized());
     }
 }

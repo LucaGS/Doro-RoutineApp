@@ -110,6 +110,7 @@ public class RoutineService {
                 .orElseThrow(() -> new EntityNotFoundException("Routine not found"));
     }
 
+    @Transactional
     public void delete(int id) {
         Routine routine = getOwnedRoutine(id);
         activityService.delete(routine);
