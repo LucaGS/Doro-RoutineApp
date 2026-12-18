@@ -40,6 +40,13 @@ class AuthenticationApiTests {
     }
 
     @Test
+    void register_WithoutLastname_ReturnsOk() throws Exception {
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstname\":\"Max\",\"email\":\"ohne@example.com\",\"password\":\"langesPasswort1\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void register_WithShortPassword_Returns400() throws Exception {
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(register("max@example.com", "kurz")))
