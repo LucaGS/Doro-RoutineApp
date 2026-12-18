@@ -28,6 +28,12 @@ public class AuthenticationController {
         return ResponseEntity.ok(service.authenticate(request));
     }
 
+    /** Neuer Token für ein noch gültiges Login, damit die App angemeldet bleibt. */
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthenticationResponse> refresh() {
+        return ResponseEntity.ok(service.refresh(CurrentUser.get()));
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
         service.logout(CurrentUser.get());

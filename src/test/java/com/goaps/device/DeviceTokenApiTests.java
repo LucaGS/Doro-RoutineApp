@@ -88,7 +88,7 @@ class DeviceTokenApiTests {
     @Test
     void register_WithoutJwt_IsRejected() throws Exception {
         mvc.perform(post("/api/v1/auth/DeviceToken").contentType(MediaType.TEXT_PLAIN).content(TOKEN))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         assertEquals(0, deviceTokenRepository.count());
     }
 

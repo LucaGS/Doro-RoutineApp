@@ -96,6 +96,6 @@ class PushApiTests {
 
     @Test
     void test_RequiresLogin() throws Exception {
-        mvc.perform(post("/api/v1/push/test")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/push/test")).andExpect(status().isUnauthorized());
     }
 }

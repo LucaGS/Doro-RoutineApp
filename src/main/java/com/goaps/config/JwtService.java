@@ -24,6 +24,14 @@ public class JwtService {
     @Value("${jwt.secret-key}")
     private String secretKey;
 
+    /**
+     * Gültigkeit eines Tokens. Die App holt sich beim Start einen frischen
+     * Token (/auth/refresh), wer sie regelmäßig öffnet, bleibt also angemeldet.
+     * Abmelden entwertet alle Tokens sofort über die Token-Version.
+     */
+    @Value("${jwt.expiration-days:30}")
+    private long expirationDays = 30;
+
     public <T> T extractClaim(String token, Function<Claims, T> claimsresolver){
         final Claims claims = extractAllClaims(token);
         return claimsresolver.apply(claims);
@@ -87,7 +95,7 @@ public class JwtService {
                 .claims(extraClaims)
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)) // 24 hours
+                .expiration(new Date(System.currentTimeMillis() + expirationDays * 24L * 60 * 60 * 1000))
                 .signWith(getSignInKey(), Jwts.SIG.HS256)
                 .compact();
 

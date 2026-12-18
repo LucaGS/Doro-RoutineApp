@@ -76,6 +76,12 @@ public class AuthenticationService {
 
     }
 
+    /** Stellt für einen angemeldeten Benutzer einen neuen Token aus. */
+    public AuthenticationResponse refresh(User user) {
+        User stored = repository.findById(user.getId()).orElseThrow();
+        return AuthenticationResponse.builder().token(jwtService.generateToken(stored)).build();
+    }
+
     /**
      * Entwertet alle bisher ausgestellten Tokens des Benutzers.
      */
