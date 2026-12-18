@@ -14,4 +14,7 @@ public class ActivityResponse {
     private Integer position;
     private String icon;
     private String imageName;
+    private Integer cuePercent;
+    private String cueSound;
+    private String endSound;
 }
