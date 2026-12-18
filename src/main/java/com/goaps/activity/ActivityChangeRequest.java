@@ -3,6 +3,7 @@ package com.goaps.activity;
 import com.fasterxml.jackson.annotation.JsonAlias;
 
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -27,4 +28,14 @@ public class ActivityChangeRequest {
     @JsonAlias("imgName")
     @Size(max = 255)
     private String imageName;
+    /** Zeitpunkt des Zwischentons in Prozent der Dauer (5–95); nicht mitgeschickt = unverändert. */
+    @Min(5)
+    @Max(95)
+    private Integer cuePercent;
+    /** Ton-ID für den Zwischenton; leer = Einstellung der App, nicht mitgeschickt = unverändert. */
+    @Size(max = 32)
+    private String cueSound;
+    /** Ton-ID für das Zeitende; leer = Einstellung der App, nicht mitgeschickt = unverändert. */
+    @Size(max = 32)
+    private String endSound;
 }

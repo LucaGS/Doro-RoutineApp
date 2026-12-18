@@ -29,6 +29,11 @@ public class Activity {
     private String icon;
     /** Dateiname des Fotos, das die App lokal auf dem Gerät speichert. */
     private String imageName;
+    /** Zwischenton bei diesem Anteil der Dauer in Prozent; null = Standard (75). */
+    private Integer cuePercent;
+    /** Ton-IDs der App; null = was in den Einstellungen gewählt ist. */
+    private String cueSound;
+    private String endSound;
     @ManyToOne
     @JoinColumn(name = "routine_id")
     private Routine routine;
@@ -46,5 +51,18 @@ public class Activity {
         if (request.getImageName() != null) {
             this.imageName = request.getImageName().isBlank() ? null : request.getImageName().trim();
         }
+        if (request.getCuePercent() != null) {
+            this.cuePercent = request.getCuePercent();
+        }
+        if (request.getCueSound() != null) {
+            this.cueSound = blankToNull(request.getCueSound());
+        }
+        if (request.getEndSound() != null) {
+            this.endSound = blankToNull(request.getEndSound());
+        }
+    }
+
+    static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

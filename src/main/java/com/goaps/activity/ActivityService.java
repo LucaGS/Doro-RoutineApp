@@ -52,6 +52,9 @@ public class ActivityService {
                 .duration(request.getDuration())
                 .icon(request.getIcon() == null || request.getIcon().isBlank() ? null : request.getIcon().trim())
                 .imageName(request.getImgName() == null || request.getImgName().isBlank() ? null : request.getImgName().trim())
+                .cuePercent(request.getCuePercent())
+                .cueSound(Activity.blankToNull(request.getCueSound()))
+                .endSound(Activity.blankToNull(request.getEndSound()))
                 .build();
 
        activity =  activityRepository.save(activity);
@@ -116,6 +119,9 @@ public class ActivityService {
                 .duration(activity.getDuration())
                 .icon(activity.getIcon())
                 .imageName(activity.getImageName())
+                .cuePercent(activity.getCuePercent())
+                .cueSound(activity.getCueSound())
+                .endSound(activity.getEndSound())
                 .build();
     }
 }
