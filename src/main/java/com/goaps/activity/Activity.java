@@ -32,6 +32,11 @@ public class Activity {
     /** Eigene Spotify-Musik für diesen Schritt, ersetzt die der Routine. */
     private String spotifyUri;
     private String spotifyTitle;
+    /** Zwischenton bei diesem Anteil der Dauer in Prozent; null = Standard (75). */
+    private Integer cuePercent;
+    /** Ton-IDs der App; null = was in den Einstellungen gewählt ist. */
+    private String cueSound;
+    private String endSound;
     @ManyToOne
     @JoinColumn(name = "routine_id")
     private Routine routine;
@@ -56,5 +61,18 @@ public class Activity {
             this.spotifyTitle = none || request.getSpotifyTitle() == null || request.getSpotifyTitle().isBlank()
                     ? null : request.getSpotifyTitle().trim();
         }
+        if (request.getCuePercent() != null) {
+            this.cuePercent = request.getCuePercent();
+        }
+        if (request.getCueSound() != null) {
+            this.cueSound = blankToNull(request.getCueSound());
+        }
+        if (request.getEndSound() != null) {
+            this.endSound = blankToNull(request.getEndSound());
+        }
+    }
+
+    static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

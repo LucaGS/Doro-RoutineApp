@@ -17,4 +17,7 @@ public class ActivityResponse {
     /** Spotify-Musik, die während der Routine bzw. des Schritts läuft. */
     private String spotifyUri;
     private String spotifyTitle;
+    private Integer cuePercent;
+    private String cueSound;
+    private String endSound;
 }

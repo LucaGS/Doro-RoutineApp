@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Pattern;
 import com.fasterxml.jackson.annotation.JsonAlias;
 
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -40,4 +41,14 @@ public class ActivityRequest {
     /** Anzeigename dazu, z. B. "Lofi Beats · Playlist". */
     @Size(max = 200)
     private String spotifyTitle;
+    /** Zeitpunkt des Zwischentons in Prozent der Dauer (5–95); fehlt = 75. */
+    @Min(5)
+    @Max(95)
+    private Integer cuePercent;
+    /** Ton-ID für den Zwischenton; fehlt oder leer = Einstellung der App. */
+    @Size(max = 32)
+    private String cueSound;
+    /** Ton-ID für das Zeitende; fehlt oder leer = Einstellung der App. */
+    @Size(max = 32)
+    private String endSound;
 }
