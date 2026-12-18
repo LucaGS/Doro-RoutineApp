@@ -29,8 +29,8 @@ public class JwtService {
      * Token (/auth/refresh), wer sie regelmäßig öffnet, bleibt also angemeldet.
      * Abmelden entwertet alle Tokens sofort über die Token-Version.
      */
-    @Value("${jwt.expiration-days:30}")
-    private long expirationDays = 30;
+    @Value("${jwt.expiration-days:365}")
+    private long expirationDays = 365;
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsresolver){
         final Claims claims = extractAllClaims(token);
