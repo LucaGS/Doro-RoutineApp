@@ -13,10 +13,10 @@ spring:
 jwt:
   secret-key: ${JWT_SECRET_KEY}
 
-# Admin-Dashboard: einziger Zugang. Ohne ADMIN_PASSWORD ist die Admin-Anmeldung gesperrt.
+# Admin-Dashboard: Anmeldung mit App-Konten, die die Rolle ADMIN haben.
+# Diese Konten (kommagetrennt) bekommen die Rolle automatisch.
 admin:
-  email: ${ADMIN_EMAIL:luca.stieme@outlook.de}
-  password: ${ADMIN_PASSWORD:}
+  bootstrap-emails: ${ADMIN_EMAILS:luca.stieme@outlook.de}
 
 firebase:
   # Inhalt der serviceAccountKey.json (JSON oder Base64). Leer = Firebase aus.

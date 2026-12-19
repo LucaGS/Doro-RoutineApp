@@ -24,10 +24,15 @@ Admin-Endpunkten des Backends (`/api/v1/admin/**`).
 
 ## Anmeldung
 
-Es gibt genau einen Zugang: E-Mail `luca.stieme@outlook.de` (Backend-Variable `ADMIN_EMAIL`)
-und das Passwort aus der Backend-Variable `ADMIN_PASSWORD`. Der Admin ist kein App-Konto,
-sein Token gilt 12 Stunden und nur für `/api/v1/admin/**`. Nach 5 Fehlversuchen ist der
-Login 15 Minuten gesperrt. Wird `ADMIN_PASSWORD` geändert, sind alle Admin-Sitzungen ungültig.
+Angemeldet wird mit einem normalen Dorroo-Konto (E-Mail und Passwort aus der App), das die
+Rolle `ADMIN` hat. Die Konten aus der Backend-Variable `ADMIN_EMAILS` (kommagetrennt, Standard
+`luca.stieme@outlook.de`) bekommen die Rolle automatisch. Weitere Admins vergibt man auf der
+Detailseite eines Benutzers („Zum Admin machen“).
+
+Der Dashboard-Token gilt 12 Stunden und nur für `/api/v1/admin/**`. Er wird sofort ungültig,
+wenn das Konto die Admin-Rolle verliert, gesperrt oder auf allen Geräten abgemeldet wird.
+Nach 5 Fehlversuchen ist der Login 15 Minuten gesperrt. Die eigene Admin-Rolle kann man sich
+nicht entziehen, das eigene Konto nicht sperren oder löschen.
 
 ## Lokal starten
 

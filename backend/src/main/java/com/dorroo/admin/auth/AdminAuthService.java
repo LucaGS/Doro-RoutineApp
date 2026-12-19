@@ -2,87 +2,107 @@ package com.dorroo.admin.auth;
 
 import com.dorroo.auth.LoginAttemptService;
 import com.dorroo.security.JwtService;
+import com.dorroo.user.Role;
+import com.dorroo.user.User;
+import com.dorroo.user.UserRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HexFormat;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Anmeldung am Admin-Dashboard. Es gibt genau einen Admin: E-Mail aus ADMIN_EMAIL
- * (Standard luca.stieme@outlook.de), Passwort aus der Umgebungsvariable ADMIN_PASSWORD.
- * Der Admin ist kein App-Konto, sein Token gilt nur für /api/v1/admin/**.
- * Ohne ADMIN_PASSWORD ist die Admin-Anmeldung gesperrt.
+ * Anmeldung am Admin-Dashboard mit einem normalen App-Konto, das die Rolle ADMIN hat.
+ * Die Konten aus ADMIN_EMAILS (Standard luca.stieme@outlook.de) bekommen die Rolle
+ * automatisch: beim Start und bei ihrer ersten Dashboard-Anmeldung. Weitere Admins
+ * vergibt man im Dashboard. Der Admin-Token gilt nur für /api/v1/admin/** und wird
+ * ungültig, sobald das Konto die Rolle verliert, gesperrt oder überall abgemeldet wird.
  */
+@Slf4j
 @Service
 public class AdminAuthService {
     public static final String AUTHORITY = "SCOPE_admin_dashboard";
     static final Duration TOKEN_VALIDITY = Duration.ofHours(12);
 
-    private final String adminEmail;
-    private final String adminPassword;
-    private final String jwtSecret;
+    private final Set<String> bootstrapEmails;
     private final JwtService jwtService;
     private final LoginAttemptService loginAttemptService;
+    private final AuthenticationManager authenticationManager;
+    private final UserRepository userRepository;
 
-    public AdminAuthService(@Value("${admin.email:luca.stieme@outlook.de}") String adminEmail,
-                            @Value("${admin.password:}") String adminPassword,
-                            @Value("${jwt.secret-key}") String jwtSecret,
+    public AdminAuthService(@Value("${admin.bootstrap-emails:luca.stieme@outlook.de}") String bootstrapEmails,
                             JwtService jwtService,
-                            LoginAttemptService loginAttemptService) {
-        this.adminEmail = adminEmail.trim().toLowerCase(Locale.ROOT);
-        this.adminPassword = adminPassword == null ? "" : adminPassword;
-        this.jwtSecret = jwtSecret;
+                            LoginAttemptService loginAttemptService,
+                            AuthenticationManager authenticationManager,
+                            UserRepository userRepository) {
+        this.bootstrapEmails = Arrays.stream(bootstrapEmails.split(","))
+                .map(AdminAuthService::normalize).filter(e -> !e.isEmpty()).collect(Collectors.toSet());
         this.jwtService = jwtService;
         this.loginAttemptService = loginAttemptService;
+        this.authenticationManager = authenticationManager;
+        this.userRepository = userRepository;
     }
 
     public record LoginResult(String token, String email, Instant expiresAt) {
     }
 
-    public LoginResult login(String email, String password) {
-        String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-        String attemptKey = "admin:" + normalized;
+    /** Das angemeldete Admin-Konto, als Principal im SecurityContext. */
+    public record AdminPrincipal(Integer userId, String email) {
+    }
+
+    static String normalize(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void promoteBootstrapAdmins() {
+        for (String email : bootstrapEmails) {
+            userRepository.findByEmail(email).ifPresentOrElse(user -> {
+                if (user.getRole() != Role.ADMIN) {
+                    user.setRole(Role.ADMIN);
+                    userRepository.save(user);
+                    log.info("Admin-Rolle vergeben an Benutzer {}", user.getId());
+                }
+            }, () -> log.info("Admin-Konto aus ADMIN_EMAILS ist noch nicht registriert"));
+        }
+    }
+
+    @Transactional
+    public LoginResult login(String rawEmail, String password) {
+        String email = normalize(rawEmail);
+        String attemptKey = "admin:" + email;
         loginAttemptService.checkAllowed(attemptKey);
-        boolean ok = !adminPassword.isEmpty()
-                & constantTimeEquals(normalized, adminEmail)
-                & constantTimeEquals(password == null ? "" : password, adminPassword);
-        if (!ok) {
+        try {
+            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, password));
+        } catch (AuthenticationException e) {
+            loginAttemptService.loginFailed(attemptKey);
+            throw new BadCredentialsException("Ungültige Anmeldedaten");
+        }
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new BadCredentialsException("Ungültige Anmeldedaten"));
+        if (user.getRole() != Role.ADMIN && bootstrapEmails.contains(email)) {
+            user.setRole(Role.ADMIN);
+            userRepository.save(user);
+        }
+        if (user.getRole() != Role.ADMIN) {
+            // Passwort stimmt, aber kein Admin: gleiche Antwort wie bei falschem Passwort
             loginAttemptService.loginFailed(attemptKey);
             throw new BadCredentialsException("Ungültige Anmeldedaten");
         }
         loginAttemptService.loginSucceeded(attemptKey);
-        String token = jwtService.generateAdminToken(adminEmail, fingerprint(), TOKEN_VALIDITY);
-        return new LoginResult(token, adminEmail, Instant.now().plus(TOKEN_VALIDITY));
-    }
-
-    public String adminEmail() {
-        return adminEmail;
-    }
-
-    /** True, wenn der Token mit dem aktuellen ADMIN_PASSWORD ausgestellt wurde. */
-    public boolean isCurrentFingerprint(String fingerprint) {
-        return !adminPassword.isEmpty() && fingerprint != null && constantTimeEquals(fingerprint, fingerprint());
-    }
-
-    private String fingerprint() {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest((jwtSecret + "\u0000" + adminEmail + "\u0000" + adminPassword)
-                    .getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash, 0, 16);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static boolean constantTimeEquals(String a, String b) {
-        return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
+        String token = jwtService.generateAdminToken(user, TOKEN_VALIDITY);
+        return new LoginResult(token, user.getEmail(), Instant.now().plus(TOKEN_VALIDITY));
     }
 }

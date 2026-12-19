@@ -19,6 +19,8 @@ public class AdminAuditEntry {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+    /** E-Mail des Admins, der die Aktion ausgeführt hat. */
+    private String actor;
     private String action;
     private Integer targetUserId;
     @Column(length = 1000)

@@ -24,7 +24,7 @@ export type Plan = 'FREE' | 'PREMIUM';
 export interface UserSummary {
   id: number; firstname: string | null; lastname: string | null; email: string;
   createdAt: string | null; lastSeenAt: string | null; plan: Plan; premiumUntil: string | null;
-  premiumActive: boolean; blocked: boolean; routines: number; runs: number; lastRunAt: string | null; devices: number;
+  premiumActive: boolean; blocked: boolean; role: 'USER' | 'ADMIN'; routines: number; runs: number; lastRunAt: string | null; devices: number;
 }
 export interface PageResult<T> { items: T[]; total: number; page: number; size: number; }
 
@@ -63,4 +63,4 @@ export interface SettingView {
   key: string; label: string; group: string; type: 'TEXT' | 'NUMBER' | 'BOOLEAN';
   value: string; defaultValue: string; updatedAt: string | null;
 }
-export interface AuditEntry { id: number; action: string; targetUserId: number | null; details: string | null; createdAt: string; }
+export interface AuditEntry { id: number; actor: string | null; action: string; targetUserId: number | null; details: string | null; createdAt: string; }

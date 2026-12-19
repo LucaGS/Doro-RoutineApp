@@ -41,6 +41,9 @@ export class ApiService {
   setPlan(id: number, body: { plan: Plan; premiumUntil?: string | null; addDays?: number | null }): Observable<UserDetail> {
     return this.http.put<UserDetail>(`${BASE}/users/${id}/plan`, body);
   }
+  setRole(id: number, role: 'USER' | 'ADMIN'): Observable<UserDetail> {
+    return this.http.put<UserDetail>(`${BASE}/users/${id}/role`, { role });
+  }
   block(id: number, blocked: boolean): Observable<UserDetail> {
     return this.http.post<UserDetail>(`${BASE}/users/${id}/${blocked ? 'block' : 'unblock'}`, {});
   }

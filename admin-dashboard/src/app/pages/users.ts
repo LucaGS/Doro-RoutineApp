@@ -25,6 +25,7 @@ import { fmtDate, fmtNum, fmtRelative, userName } from '../shared/format';
           <option value="active">Aktiv (nicht gesperrt)</option>
           <option value="inactive30">Seit 30 Tagen nicht gesehen</option>
           <option value="blocked">Gesperrt</option>
+          <option value="admin">Admins</option>
         </select>
         <button (click)="search()">Suchen</button>
         <span class="spacer"></span>
@@ -53,6 +54,7 @@ import { fmtDate, fmtNum, fmtRelative, userName } from '../shared/format';
                 <td>{{ name(u) }}</td>
                 <td>{{ u.email }}</td>
                 <td>
+                  @if (u.role === 'ADMIN') { <span class="badge admin">Admin</span> }
                   @if (u.blocked) { <span class="badge blocked">Gesperrt</span> }
                   @else if (u.premiumActive) { <span class="badge premium">Premium</span> }
                   @else { <span class="badge">Free</span> }

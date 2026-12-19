@@ -51,6 +51,14 @@ public class AdminUserController {
         return userService.setPlan(id, request);
     }
 
+    public record RoleRequest(com.dorroo.user.Role role) {
+    }
+
+    @PutMapping("/{id}/role")
+    public AdminUserService.UserDetail setRole(@PathVariable Integer id, @RequestBody RoleRequest request) {
+        return userService.setRole(id, request.role());
+    }
+
     @PostMapping("/{id}/block")
     public AdminUserService.UserDetail block(@PathVariable Integer id) {
         return userService.setBlocked(id, true);
