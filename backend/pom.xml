@@ -8,11 +8,11 @@
 		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.goaps</groupId>
-	<artifactId>goaps</artifactId>
+	<groupId>com.dorroo</groupId>
+	<artifactId>dorroo-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>goaps</name>
-	<description>Gastro Order and Pay System</description>
+	<name>dorroo-backend</name>
+	<description>Backend der Dorroo-Routine-App (ADHS) und des Admin-Dashboards</description>
 	<url/>
 	<licenses>
 		<license/>

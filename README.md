@@ -88,9 +88,9 @@ wurde in dieses Repo übernommen (siehe [Herkunft der Historie](#herkunft-der-hi
 │   ├── pom.xml
 │   ├── mvnw, mvnw.cmd, .mvn/
 │   └── src/
-│       ├── main/java/com/goaps/…
+│       ├── main/java/com/dorroo/…
 │       ├── main/resources/application.yml
-│       └── test/java/com/goaps/…
+│       └── test/java/com/dorroo/…
 └── frontend/            ← Expo-Projekt
     ├── App.js, index.js
     ├── app.json, eas.json, package.json
@@ -122,22 +122,32 @@ seine eigenen Abhängigkeiten. Befehle für einen Teil führt man **im jeweilige
 
 ### Paketstruktur
 
-Alles liegt unter `backend/src/main/java/com/goaps/` und ist nach Fachbereich geschnitten
-(Controller, Service, Repository, Entity und DTOs eines Bereichs liegen zusammen):
+Alles liegt unter `backend/src/main/java/com/dorroo/` und ist nach Fachbereich geschnitten
+(Controller, Service, Repository, Entity und DTOs eines Bereichs liegen zusammen). Die Tests liegen
+im selben Paket wie der Code, den sie prüfen.
 
-| Paket       | Aufgabe |
-|-------------|---------|
-| `auth`      | Registrierung, Login, Token-Erneuerung, Logout, Schutz vor Brute-Force (`LoginAttemptService`) |
-| `config`    | Spring-Security-Konfiguration, JWT-Filter und -Service, zentrales Fehler-Mapping (`ApiExceptionHandler`) |
-| `user`      | Entity `User`, `UserDetailsService`, Hilfe `CurrentUser` für den angemeldeten Benutzer |
-| `routine`   | Routinen: anlegen, ändern, löschen, sortieren, Wochenplan und Erinnerungszeit |
-| `activity`  | Schritte (Aktivitäten) einer Routine: Dauer, Symbol, Foto, Zwischen- und End-Ton, Reihenfolge |
-| `history`   | Abgeschlossene Durchläufe (`RoutineRun`) für Verlauf, Serien und Sterne |
-| `reward`    | Belohnungen und Einlösungen; Sterne-Kontostand |
-| `device`    | Expo-Push-Tokens der Geräte eines Benutzers |
-| `push`      | Versand über die Expo Push API, Test-Endpunkt |
-| `firebase`  | Optionale Initialisierung des Firebase Admin SDK aus einer Umgebungsvariable |
-| `demo`      | Geschützter Beispiel-Endpunkt zum Prüfen eines Tokens |
+| Paket            | Aufgabe |
+|------------------|---------|
+| `auth`           | Registrierung, Login, Token-Erneuerung, Logout, Schutz vor Brute-Force (`LoginAttemptService`) |
+| `security`       | Spring-Security-Konfiguration, JWT-Filter und `JwtService`, BCrypt und Laden der Benutzer (`UserAuthenticationConfig`) |
+| `common`         | Querschnitt: zentrales Fehler-Mapping (`ApiExceptionHandler`), `InvalidRequestException` |
+| `user`           | Entity `User` (inkl. Plan/Premium-Logik), Hilfe `CurrentUser` für den angemeldeten Benutzer |
+| `account`        | App-Endpunkte für Plan und Einstellungen (`/app-config`) und Gutschein einlösen |
+| `routine`        | Routinen: anlegen, ändern, löschen, sortieren, Wochenplan und Erinnerungszeit |
+| `activity`       | Schritte (Aktivitäten) einer Routine: Dauer, Symbol, Foto, Zwischen- und End-Ton, Reihenfolge |
+| `history`        | Abgeschlossene Durchläufe (`RoutineRun`) für Verlauf, Serien und Sterne |
+| `reward`         | Belohnungen und Einlösungen; Sterne-Kontostand |
+| `device`         | Expo-Push-Tokens der Geräte eines Benutzers |
+| `push`           | Versand über die Expo Push API, Test-Endpunkt, optionale Firebase-Initialisierung (`FirebaseConfig`) |
+| `promo`          | Gutscheincodes und Einlösungen (Service und Admin-Endpunkte) |
+| `setting`        | App-Einstellungen aus der Datenbank (Service und Admin-Endpunkte) |
+| `admin.auth`     | Anmeldung am Admin-Dashboard (eigener Admin-Token) |
+| `admin.user`     | Benutzerverwaltung und CSV-Export |
+| `admin.stats`    | Kennzahlen, Zeitreihen, Retention, Nutzung |
+| `admin.campaign` | Push-Kampagnen an Benutzergruppen |
+| `admin.audit`    | Protokoll aller Admin-Aktionen |
+
+Jeder Admin-Bereich hat einen eigenen Controller unter `/api/v1/admin/…`; alle brauchen den Admin-Token.
 
 ### Datenmodell
 
@@ -205,9 +215,8 @@ zurückkehren kann. Jeder Benutzer sieht und ändert nur seine eigenen Daten.
 | `POST`   | `/api/v1/Reward/{id}/redeem`      | Belohnung mit Sternen einlösen (409 bei zu wenig Sternen) |
 | `GET`    | `/api/v1/Reward/summary`          | Sterne verdient / ausgegeben / Kontostand, letzte Einlösungen |
 | `POST`   | `/api/v1/push/test`               | Test-Push an alle Geräte des Benutzers |
-| `GET`    | `/api/v1/demo-controller`         | Token-Test |
 
-Fehler werden zentral in `config/ApiExceptionHandler` in passende Statuscodes übersetzt
+Fehler werden zentral in `common/ApiExceptionHandler` in passende Statuscodes übersetzt
 (z. B. 400 bei ungültigen Eingaben, 401 bei falschen Anmeldedaten, 404 bei fremden oder fehlenden Objekten, 409 bei bereits
 registrierter E-Mail, 429 bei zu vielen Login-Versuchen).
 
