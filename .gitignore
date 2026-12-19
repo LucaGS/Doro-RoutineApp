@@ -1,38 +1,6 @@
-HELP.md
-target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
+# Gilt für das ganze Repo. Backend- und App-eigene Regeln stehen in
+# backend/.gitignore und frontend/.gitignore.
+.DS_Store
+.idea/
 *.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
-
-### Secrets ###
-# Firebase-Service-Account nie einchecken, er kommt aus FIREBASE_SERVICE_ACCOUNT_JSON
-serviceAccountKey.json
-*-firebase-adminsdk-*.json
+node_modules/
