@@ -368,7 +368,8 @@ Ein einziger Stack-Navigator in `App.js`:
 * Das Backend auf Railway schläft nach einigen Minuten ohne Anfragen ein. Die erste Anfrage weckt
   Spring Boot und PostgreSQL auf, was 30–45 Sekunden dauert. `lib/wakeFetch.js` wiederholt die
   Anfrage in dieser Zeit, statt einen Fehler zu zeigen.
-* Die Backend-Adresse steht in `constants.js`.
+* Die Backend-Adresse steht in `constants.js`. Im Web ist sie leer: Aufrufe gehen relativ an `/api`
+  auf demselben Server, der die Seite ausliefert, und Caddy leitet sie an das Backend weiter.
 
 ### Offline-Funktionen auf dem Gerät
 
@@ -451,7 +452,7 @@ npx eas-cli build -p android --profile development  # Dev-Client
 |------|----|-----|
 | Backend | Railway, Projekt „Routine App Backend“, Service „Spring Boot“ | Baut bei jedem Push auf den Standard-Branch mit `backend/Dockerfile`. Domain `spring-boot-production-3256.up.railway.app` |
 | Datenbank | Railway, Service „Postgres“ | Verwaltetes PostgreSQL, Zugang über die Variablen oben |
-| Web-Version | Railway, Service „Web“ | Expo-Web-Export, ausgeliefert von Caddy (in Arbeit) |
+| Web-Version | Railway, Service „Web“ | `frontend/web/Dockerfile`: `expo export --platform web`, ausgeliefert von Caddy. Caddy leitet `/api` an das Backend weiter (`frontend/web/Caddyfile`), daher kein CORS nötig. Domain `web-production-8b1125c1.up.railway.app` |
 | Android-App | EAS Build | APK/AAB, siehe oben |
 | Admin-Dashboard | Railway, Service „Admin“ | Root Directory `/admin-dashboard`, Angular-Build mit nginx, leitet `/api` an `BACKEND_URL` weiter |
 
