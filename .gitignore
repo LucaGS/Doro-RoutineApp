@@ -1,0 +1,6 @@
+# Gilt für das ganze Repo. Backend- und App-eigene Regeln stehen in
+# backend/.gitignore und frontend/.gitignore.
+.DS_Store
+.idea/
+*.iml
+node_modules/
