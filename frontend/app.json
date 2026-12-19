@@ -1,0 +1,98 @@
+{
+  "expo": {
+    "name": "Dorroo",
+    "slug": "Dorroo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "dorroo",
+    "newArchEnabled": true,
+    "notification": {
+      "icon": "./assets/notification-icon.png",
+      "color": "#FF8A00"
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSUserNotificationUsageDescription": "Wir senden dir Erinnerungen für deine Routinen."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.lucags.Dorroo",
+      "googleServicesFile": "./google-services.json",
+      "allowBackup": false,
+      "permissions": [
+        "android.permission.USE_EXACT_ALARM"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "e44eda80-a528-444d-a16c-ebefd42492d6"
+      }
+    },
+    "owner": "lucags",
+    "plugins": [
+      "./plugins/withFirebaseNotificationColor",
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "googleServicesFile": "./google-services.json"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0F766E",
+          "sounds": [
+            "./assets/sounds/klassik.wav",
+            "./assets/sounds/glocke.wav",
+            "./assets/sounds/gong.wav",
+            "./assets/sounds/pling.wav",
+            "./assets/sounds/erfolg.wav",
+            "./assets/sounds/windspiel.wav",
+            "./assets/sounds/wecker.wav",
+            "./assets/sounds/klangschale.wav",
+            "./assets/sounds/kalimba.wav",
+            "./assets/sounds/tropfen.wav",
+            "./assets/sounds/harfe.wav",
+            "./assets/sounds/vibraphon.wav",
+            "./assets/sounds/roehrenglocke.wav",
+            "./assets/sounds/echo.wav"
+          ]
+        }
+      ],
+      "./plugins/withReleaseSigning",
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}
