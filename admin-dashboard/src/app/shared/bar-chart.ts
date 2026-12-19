@@ -11,20 +11,20 @@ export interface BarDatum { label: string; value: number; tooltip?: string; }
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="chart" [style.--bar-color]="color()">
-      <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" preserveAspectRatio="none" role="img"
+      <svg [attr.viewBox]="'0 0 ' + width + ' ' + height()" [style.height.px]="height()" preserveAspectRatio="none" role="img"
            [attr.aria-label]="ariaLabel()" (mouseleave)="hover.set(-1)">
         @for (t of ticks(); track t.y) {
-          <line class="grid" [attr.x1]="0" [attr.x2]="width" [attr.y1]="t.y" [attr.y2]="t.y" />
+          <line class="grid" [attr.x1]="0" [attr.x2]="width" [attr.y1]="t.y" [attr.y2]="t.y" [class.base]="t.y === height()" />
         }
         @for (b of bars(); track $index) {
           <path class="bar" [class.dim]="hover() >= 0 && hover() !== $index" [attr.d]="b.path" />
-          <rect class="hit" [attr.x]="b.slotX" y="0" [attr.width]="b.slotW" [attr.height]="height"
+          <rect class="hit" [attr.x]="b.slotX" y="0" [attr.width]="b.slotW" [attr.height]="height()"
                 (mouseenter)="hover.set($index)" />
         }
       </svg>
-      <div class="ylabels">
+      <div class="ylabels" [style.height.px]="height()">
         @for (t of ticks(); track t.y) {
-          <span [style.top.%]="t.y / height * 100">{{ t.label }}</span>
+          <span [style.top.%]="t.y / height() * 100">{{ t.label }}</span>
         }
       </div>
       @if (hover() >= 0 && data()[hover()]; as d) {
@@ -52,18 +52,19 @@ export interface BarDatum { label: string; value: number; tooltip?: string; }
   styles: `
     :host { display: block; }
     .chart { position: relative; padding-left: 36px; }
-    svg { width: 100%; height: 180px; display: block; overflow: visible; }
+    svg { width: 100%; display: block; overflow: visible; }
     .grid { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .grid.base { stroke: var(--border-strong); }
     .bar { fill: var(--bar-color, var(--series-1)); transition: opacity .12s; }
-    .bar.dim { opacity: .45; }
+    .bar.dim { opacity: .35; }
     .hit { fill: transparent; cursor: crosshair; }
-    .ylabels { position: absolute; left: 0; top: 0; width: 32px; height: 180px; }
-    .ylabels span { position: absolute; right: 0; transform: translateY(-50%); font-size: 11px; color: var(--text-2); }
-    .xlabels { display: flex; font-size: 11px; color: var(--text-2); margin-top: 4px; }
+    .ylabels { position: absolute; left: 0; top: 0; width: 32px; }
+    .ylabels span { position: absolute; right: 0; transform: translateY(-50%); font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .xlabels { display: flex; font-size: 12px; color: var(--text-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
     .xlabels span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; min-width: 0; }
-    .tip { position: absolute; top: -8px; transform: translate(-50%, -100%); background: var(--text-1); color: var(--surface);
-      font-size: 12px; padding: 6px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; z-index: 2; }
-    .table-view { margin-top: 8px; font-size: 12px; color: var(--text-2); }
+    .tip { position: absolute; top: -8px; transform: translate(-50%, -100%); background: var(--pine); color: #fff;
+      font-size: 13px; padding: 6px 10px; border-radius: 8px; pointer-events: none; white-space: nowrap; z-index: 2; }
+    .table-view { margin-top: 10px; font-size: 13px; color: var(--text-2); }
     .table-view summary { cursor: pointer; }
     .table-view table { margin-top: 6px; border-collapse: collapse; }
     .table-view td { padding: 2px 12px 2px 0; }
@@ -78,7 +79,7 @@ export class BarChart {
   readonly maxLabels = input<number>(10);
 
   readonly width = 600;
-  readonly height = 180;
+  readonly height = input<number>(180);
   readonly hover = signal(-1);
 
   private readonly max = computed(() => {
@@ -92,7 +93,7 @@ export class BarChart {
   readonly ticks = computed(() => {
     const max = this.max();
     return [0, 0.5, 1].map((f) => ({
-      y: this.height - f * this.height,
+      y: this.height() - f * this.height(),
       label: this.format()(Math.round(max * f * 100) / 100),
     }));
   });
@@ -105,12 +106,12 @@ export class BarChart {
     const barW = Math.max(1, slotW - gap);
     const max = this.max();
     return data.map((d, i) => {
-      const h = (d.value / max) * this.height;
+      const h = (d.value / max) * this.height();
       const x = i * slotW + gap / 2;
-      const y = this.height - h;
-      const r = Math.min(4, barW / 2, h);
+      const y = this.height() - h;
+      const r = Math.min(3, barW / 2, h);
       const path = h <= 0 ? '' :
-        `M${x},${this.height} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${this.height} Z`;
+        `M${x},${this.height()} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${this.height()} Z`;
       return { path, slotX: i * slotW, slotW };
     });
   });
