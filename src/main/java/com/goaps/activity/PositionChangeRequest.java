@@ -2,13 +2,16 @@ package com.goaps.activity;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.PositiveOrZero;
-import jakarta.validation.constraints.Size;
-
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
+/** Jackson braucht den leeren Konstruktor, um den Request-Body zu lesen. */
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class PositionChangeRequest {
     private int activityId;
     @PositiveOrZero
