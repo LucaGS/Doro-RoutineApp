@@ -1,5 +1,10 @@
 package com.goaps.config;
 
+import com.goaps.admin.AdminAuthService;
+import io.jsonwebtoken.Claims;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import java.util.List;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,6 +31,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
+    private final AdminAuthService adminAuthService;
 
     @Override
     protected void doFilterInternal(
@@ -43,6 +49,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         final String jwt = authHeader.substring(7);
 
+        // Admin-Tokens gelten nur für /api/v1/admin/**, nie für App-Endpunkte
+        Claims adminClaims = jwtService.parseAdminToken(jwt);
+        if (adminClaims != null) {
+            String path = request.getRequestURI().substring(request.getContextPath().length());
+            if (path.startsWith("/api/v1/admin/") && adminAuthService.isCurrentFingerprint(JwtService.adminFingerprint(adminClaims))) {
+                var authToken = new UsernamePasswordAuthenticationToken(adminClaims.getSubject(), null,
+                        List.of(new SimpleGrantedAuthority(AdminAuthService.AUTHORITY)));
+                SecurityContextHolder.getContext().setAuthentication(authToken);
+            }
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         try {
             final String userEmail = jwtService.extractUsername(jwt);
             log.debug("Extracted username: {}", userEmail);
@@ -51,7 +70,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
                 log.debug("Loaded user details for: {}", userEmail);
 
-                if (jwtService.isTokenValid(jwt, userDetails)) {
+                if (userDetails.isEnabled() && jwtService.isTokenValid(jwt, userDetails)) {
                     log.debug("Token is valid for user: {}", userEmail);
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,

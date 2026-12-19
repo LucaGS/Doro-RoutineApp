@@ -31,6 +31,8 @@ public class SecurityConfiguration {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth ->
                         auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/authenticate").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/api/v1/admin/auth/login").permitAll()
+                                .requestMatchers("/api/v1/admin/**").hasAuthority(com.goaps.admin.AdminAuthService.AUTHORITY)
                                 .requestMatchers("/error").permitAll()
                                 .anyRequest().authenticated())
                 // Ohne gültiges Token 401 statt 403, damit die App weiß,

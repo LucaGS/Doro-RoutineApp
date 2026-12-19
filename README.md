@@ -10,6 +10,7 @@ Dieses Repository ist ein **Mono-Repo** und enthält beide Teile des Projekts:
 |-------------|------------------------------------------|-------------------------------------------|
 | `backend/`  | REST-API, Benutzerkonten, Datenhaltung   | Java 21, Spring Boot 4.2, PostgreSQL, JWT |
 | `frontend/` | Mobile App (Android, iOS) und Web-Version | React Native 0.81, Expo SDK 54, React 19  |
+| `admin-dashboard/` | Admin-Dashboard (Benutzer, Statistiken, Monetarisierung) | Angular 22, nginx |
 
 Die App hieß früher eigenständig `ADHD-Routine-App-Dorro-Frontend`. Ihre komplette Git-Historie
 wurde in dieses Repo übernommen (siehe [Herkunft der Historie](#herkunft-der-historie)).
@@ -251,6 +252,8 @@ Konfiguriert wird alles in `backend/src/main/resources/application.yml`, Werte k
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | nein | Firebase-Service-Account (JSON oder Base64) |
 | `EXPO_ACCESS_TOKEN` | nein | Nur bei „Enhanced Push Security“ in Expo |
 | `PORT` | nein | HTTP-Port, Default 8080 (Railway setzt ihn selbst) |
+| `ADMIN_PASSWORD` | nein | Passwort fürs Admin-Dashboard; ohne Wert ist der Admin-Login gesperrt |
+| `ADMIN_EMAIL` | nein | E-Mail fürs Admin-Dashboard, Default `luca.stieme@outlook.de` |
 
 Einen JWT-Schlüssel erzeugt man z. B. mit `openssl rand -base64 32`.
 
@@ -450,6 +453,7 @@ npx eas-cli build -p android --profile development  # Dev-Client
 | Datenbank | Railway, Service „Postgres“ | Verwaltetes PostgreSQL, Zugang über die Variablen oben |
 | Web-Version | Railway, Service „Web“ | Expo-Web-Export, ausgeliefert von Caddy (in Arbeit) |
 | Android-App | EAS Build | APK/AAB, siehe oben |
+| Admin-Dashboard | Railway, Service „Admin“ | Root Directory `/admin-dashboard`, Angular-Build mit nginx, leitet `/api` an `BACKEND_URL` weiter |
 
 **Railway und das Mono-Repo:** Der Service „Spring Boot“ muss als *Root Directory* `/backend`
 eingestellt haben, damit Railway `backend/Dockerfile` und `backend/pom.xml` findet. Für einen
@@ -457,6 +461,19 @@ Service der App wäre es `/frontend`. Mit *Watch Paths* (`/backend/**` bzw. `/fr
 Railway nur dann neu, wenn sich der jeweilige Teil geändert hat.
 
 ---
+
+## Admin-Dashboard
+
+Angular-App in `admin-dashboard/` (Anleitung dort). Sie nutzt nur die Endpunkte unter
+`/api/v1/admin/**`. Einziger Zugang: `ADMIN_EMAIL` mit dem Passwort aus `ADMIN_PASSWORD`. Der
+Admin ist kein App-Konto, sein Token gilt 12 Stunden und nicht für App-Endpunkte.
+
+Seiten: Übersicht (DAU/WAU/MAU, Premium, MRR), Benutzer (Suche, Export, Premium vergeben,
+Push, sperren, löschen), Monetarisierung (Umsatz-Rechner), Gutscheincodes, Push-Kampagnen,
+Nutzung & Retention, Einstellungen (Preise, Free-Limits, Paywall-Schalter), Protokoll.
+
+Für die App gibt es zusätzlich `GET /api/v1/app-config` (Plan des Benutzers und die
+Einstellungen) und `POST /api/v1/promo/redeem` (Gutscheincode einlösen).
 
 ## Entwicklungs-Workflow
 

@@ -114,6 +114,43 @@ public class JwtService {
         return true;
     }
 
+    static final String SCOPE_CLAIM = "scope";
+    public static final String ADMIN_SCOPE = "admin";
+    static final String ADMIN_FINGERPRINT_CLAIM = "afp";
+
+    /**
+     * Token für das Admin-Dashboard. Er gehört zu keinem App-Konto, trägt den Scope
+     * "admin" und einen Fingerabdruck des Admin-Passworts: Wird ADMIN_PASSWORD
+     * geändert, sind alle alten Admin-Tokens ungültig.
+     */
+    public String generateAdminToken(String email, String passwordFingerprint, java.time.Duration validity) {
+        return Jwts.builder()
+                .claims(Map.of(SCOPE_CLAIM, ADMIN_SCOPE, ADMIN_FINGERPRINT_CLAIM, passwordFingerprint))
+                .subject("admin:" + email)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + validity.toMillis()))
+                .signWith(getSignInKey(), Jwts.SIG.HS256)
+                .compact();
+    }
+
+    /** Liefert die Claims eines gültigen Admin-Tokens, sonst null. */
+    public Claims parseAdminToken(String token) {
+        try {
+            Claims claims = extractAllClaims(token);
+            if (!ADMIN_SCOPE.equals(claims.get(SCOPE_CLAIM, String.class))
+                    || claims.getExpiration() == null || claims.getExpiration().before(new Date())) {
+                return null;
+            }
+            return claims;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    public static String adminFingerprint(Claims claims) {
+        return claims.get(ADMIN_FINGERPRINT_CLAIM, String.class);
+    }
+
     private boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
     }
