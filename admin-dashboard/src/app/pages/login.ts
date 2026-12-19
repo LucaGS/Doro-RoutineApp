@@ -18,6 +18,7 @@ import { errorMessage } from '../core/api.service';
         <label class="field">Passwort
           <input type="password" name="password" autocomplete="current-password" [(ngModel)]="password" required />
         </label>
+        <div class="small muted">Mit deinem Dorroo-Konto. Nur Konten mit Admin-Rolle haben Zugang.</div>
         @if (error()) { <div class="error">{{ error() }}</div> }
         <button class="primary" type="submit" [disabled]="busy() || !email || !password">
           {{ busy() ? 'Anmelden …' : 'Anmelden' }}
@@ -48,7 +49,7 @@ export class LoginPage {
       next: () => this.router.navigate(['/overview']),
       error: (e) => {
         this.busy.set(false);
-        this.error.set(e.status === 401 ? 'E-Mail oder Passwort falsch' : errorMessage(e));
+        this.error.set(e.status === 401 ? 'E-Mail oder Passwort falsch, oder das Konto ist kein Admin' : errorMessage(e));
       },
     });
   }

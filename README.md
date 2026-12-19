@@ -261,8 +261,7 @@ Konfiguriert wird alles in `backend/src/main/resources/application.yml`, Werte k
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | nein | Firebase-Service-Account (JSON oder Base64) |
 | `EXPO_ACCESS_TOKEN` | nein | Nur bei „Enhanced Push Security“ in Expo |
 | `PORT` | nein | HTTP-Port, Default 8080 (Railway setzt ihn selbst) |
-| `ADMIN_PASSWORD` | nein | Passwort fürs Admin-Dashboard; ohne Wert ist der Admin-Login gesperrt |
-| `ADMIN_EMAIL` | nein | E-Mail fürs Admin-Dashboard, Default `luca.stieme@outlook.de` |
+| `ADMIN_EMAILS` | nein | Konten (kommagetrennt), die automatisch die Rolle ADMIN bekommen, Default `luca.stieme@outlook.de` |
 
 Einen JWT-Schlüssel erzeugt man z. B. mit `openssl rand -base64 32`.
 
@@ -475,8 +474,9 @@ Railway nur dann neu, wenn sich der jeweilige Teil geändert hat.
 ## Admin-Dashboard
 
 Angular-App in `admin-dashboard/` (Anleitung dort). Sie nutzt nur die Endpunkte unter
-`/api/v1/admin/**`. Einziger Zugang: `ADMIN_EMAIL` mit dem Passwort aus `ADMIN_PASSWORD`. Der
-Admin ist kein App-Konto, sein Token gilt 12 Stunden und nicht für App-Endpunkte.
+`/api/v1/admin/**`. Anmelden können sich alle App-Konten mit der Rolle `ADMIN`; die Konten aus
+`ADMIN_EMAILS` bekommen sie automatisch, weitere vergibt man im Dashboard. Der Dashboard-Token gilt
+12 Stunden und nicht für App-Endpunkte.
 
 Seiten: Übersicht (DAU/WAU/MAU, Premium, MRR), Benutzer (Suche, Export, Premium vergeben,
 Push, sperren, löschen), Monetarisierung (Umsatz-Rechner), Gutscheincodes, Push-Kampagnen,

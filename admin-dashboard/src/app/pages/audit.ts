@@ -6,7 +6,7 @@ import { fmtDateTime } from '../shared/format';
 
 const LABELS: Record<string, string> = {
   'user.plan': 'Plan geändert', 'user.block': 'Gesperrt', 'user.unblock': 'Entsperrt', 'user.logout': 'Abgemeldet',
-  'user.push': 'Push gesendet', 'user.delete': 'Konto gelöscht', 'settings.update': 'Einstellungen geändert',
+  'user.admin.grant': 'Admin-Rolle vergeben', 'user.admin.revoke': 'Admin-Rolle entzogen', 'user.push': 'Push gesendet', 'user.delete': 'Konto gelöscht', 'settings.update': 'Einstellungen geändert',
   'promo.create': 'Code angelegt', 'promo.update': 'Code geändert', 'promo.delete': 'Code gelöscht', 'campaign.send': 'Kampagne gesendet',
 };
 
@@ -20,16 +20,17 @@ const LABELS: Record<string, string> = {
     @if (error()) { <div class="error">{{ error() }}</div> }
     <section class="card">
       <table class="data">
-        <thead><tr><th>Zeit</th><th>Aktion</th><th>Benutzer</th><th>Details</th></tr></thead>
+        <thead><tr><th>Zeit</th><th>Admin</th><th>Aktion</th><th>Benutzer</th><th>Details</th></tr></thead>
         <tbody>
           @for (e of entries(); track e.id) {
             <tr>
               <td>{{ dt(e.createdAt) }}</td>
+              <td class="muted">{{ e.actor ?? '–' }}</td>
               <td>{{ label(e.action) }}</td>
               <td>@if (e.targetUserId) { <a [routerLink]="['/users', e.targetUserId]">#{{ e.targetUserId }}</a> }</td>
               <td class="muted">{{ e.details }}</td>
             </tr>
-          } @empty { <tr><td colspan="4" class="muted">Noch keine Einträge</td></tr> }
+          } @empty { <tr><td colspan="5" class="muted">Noch keine Einträge</td></tr> }
         </tbody>
       </table>
       <div class="row pager">

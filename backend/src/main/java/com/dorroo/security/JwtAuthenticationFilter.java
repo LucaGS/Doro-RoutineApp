@@ -1,6 +1,7 @@
 package com.dorroo.security;
 
 import com.dorroo.admin.auth.AdminAuthService;
+import com.dorroo.admin.auth.AdminTokenVerifier;
 import io.jsonwebtoken.Claims;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import java.util.List;
@@ -28,7 +29,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
-    private final AdminAuthService adminAuthService;
+    private final AdminTokenVerifier adminTokenVerifier;
 
     @Override
     protected void doFilterInternal(
@@ -50,10 +51,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Claims adminClaims = jwtService.parseAdminToken(jwt);
         if (adminClaims != null) {
             String path = request.getRequestURI().substring(request.getContextPath().length());
-            if (path.startsWith("/api/v1/admin/") && adminAuthService.isCurrentFingerprint(JwtService.adminFingerprint(adminClaims))) {
-                var authToken = new UsernamePasswordAuthenticationToken(adminClaims.getSubject(), null,
-                        List.of(new SimpleGrantedAuthority(AdminAuthService.AUTHORITY)));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+            if (path.startsWith("/api/v1/admin/")) {
+                adminTokenVerifier.verify(adminClaims).ifPresent(admin -> {
+                    var authToken = new UsernamePasswordAuthenticationToken(admin, null,
+                            List.of(new SimpleGrantedAuthority(AdminAuthService.AUTHORITY)));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                });
             }
             filterChain.doFilter(request, response);
             return;

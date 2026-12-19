@@ -7,6 +7,8 @@ import com.dorroo.history.RoutineRun;
 import com.dorroo.push.PushService;
 import com.dorroo.routine.Routine;
 import com.dorroo.user.Plan;
+import com.dorroo.user.Role;
+import com.dorroo.admin.auth.AdminAuthController;
 import com.dorroo.user.User;
 import com.dorroo.user.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -37,7 +39,7 @@ public class AdminUserService {
 
     public record UserSummary(Integer id, String firstname, String lastname, String email, Instant createdAt,
                               Instant lastSeenAt, Plan plan, Instant premiumUntil, boolean premiumActive,
-                              boolean blocked, long routines, long runs, Instant lastRunAt, long devices) {
+                              boolean blocked, Role role, long routines, long runs, Instant lastRunAt, long devices) {
     }
 
     public record PageResult<T>(List<T> items, long total, int page, int size) {
@@ -97,7 +99,9 @@ public class AdminUserService {
             } else if ("FREE".equalsIgnoreCase(plan)) {
                 predicates.add(cb.not(premiumActive));
             }
-            if ("blocked".equalsIgnoreCase(status)) {
+            if ("admin".equalsIgnoreCase(status)) {
+                predicates.add(cb.equal(root.get("role"), Role.ADMIN));
+            } else if ("blocked".equalsIgnoreCase(status)) {
                 predicates.add(cb.isTrue(root.get("disabled")));
             } else if ("active".equalsIgnoreCase(status)) {
                 predicates.add(cb.or(cb.isNull(root.get("disabled")), cb.isFalse(root.get("disabled"))));
@@ -126,7 +130,7 @@ public class AdminUserService {
         }
         return users.stream().map(u -> new UserSummary(u.getId(), u.getFirstname(), u.getLastname(), u.getEmail(),
                 u.getCreatedAt(), u.getLastSeenAt(), u.currentPlan(), u.getPremiumUntil(), u.isPremiumActive(),
-                u.isDisabled(), routines.getOrDefault(u.getId(), 0L), runs.getOrDefault(u.getId(), 0L),
+                u.isDisabled(), u.getRole(), routines.getOrDefault(u.getId(), 0L), runs.getOrDefault(u.getId(), 0L),
                 lastRun.get(u.getId()), devices.getOrDefault(u.getId(), 0L))).toList();
     }
 
@@ -201,9 +205,30 @@ public class AdminUserService {
         return detail(id);
     }
 
+    /** Vergibt oder entzieht die Admin-Rolle. Die eigene Rolle kann man sich nicht nehmen. */
+    @Transactional
+    public UserDetail setRole(Integer id, Role role) {
+        if (role == null) {
+            throw new InvalidRequestException("Rolle fehlt");
+        }
+        User user = find(id);
+        if (role != Role.ADMIN && id.equals(AdminAuthController.current().userId())) {
+            throw new InvalidRequestException("Die eigene Admin-Rolle kann man nicht entziehen");
+        }
+        if (user.getRole() != role) {
+            user.setRole(role);
+            userRepository.save(user);
+            auditService.record(role == Role.ADMIN ? "user.admin.grant" : "user.admin.revoke", id, user.getEmail());
+        }
+        return detail(id);
+    }
+
     @Transactional
     public UserDetail setBlocked(Integer id, boolean blocked) {
         User user = find(id);
+        if (blocked && id.equals(AdminAuthController.current().userId())) {
+            throw new InvalidRequestException("Das eigene Konto kann man nicht sperren");
+        }
         user.setDisabled(blocked);
         if (blocked) {
             user.setTokenVersion(user.currentTokenVersion() + 1);
@@ -236,6 +261,9 @@ public class AdminUserService {
     @Transactional
     public void delete(Integer id) {
         User user = find(id);
+        if (id.equals(AdminAuthController.current().userId())) {
+            throw new InvalidRequestException("Das eigene Konto kann man hier nicht löschen");
+        }
         em.createQuery("delete from Activity a where a.routine.id in (select r.id from Routine r where r.user.id = :id)")
                 .setParameter("id", id).executeUpdate();
         for (String entity : List.of("Routine", "RoutineRun", "RewardRedemption", "Reward", "DeviceToken", "PromoRedemption")) {

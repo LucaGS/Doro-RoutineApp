@@ -21,8 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "jwt.secret-key=dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=",
-        "admin.email=luca.stieme@outlook.de",
-        "admin.password=geheimes-admin-passwort"
+        "admin.bootstrap-emails=luca.stieme@outlook.de"
 })
 @AutoConfigureMockMvc
 class AdminApiTests {
@@ -31,12 +30,64 @@ class AdminApiTests {
     @MockitoBean
     private ExpoPushClient expoPushClient;
 
+    private static final String ADMIN = "luca.stieme@outlook.de";
+
+    /** Das Konto aus admin.bootstrap-emails wird bei der ersten Dashboard-Anmeldung Admin. */
     private String adminToken() throws Exception {
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstname\":\"Luca\",\"lastname\":\"\",\"email\":\"" + ADMIN
+                        + "\",\"password\":\"langesPasswort1\"}"));
+        return login("Luca.Stieme@outlook.de");
+    }
+
+    private String login(String email) throws Exception {
         String body = mvc.perform(post("/api/v1/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"Luca.Stieme@outlook.de\",\"password\":\"geheimes-admin-passwort\"}"))
+                        .content("{\"email\":\"" + email + "\",\"password\":\"langesPasswort1\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.token");
+    }
+
+    private int idOf(String admin, String email) throws Exception {
+        String list = mvc.perform(get("/api/v1/admin/users").param("q", email).header("Authorization", admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(list, "$.items[0].id");
+    }
+
+    @Test
+    void normalUser_CannotLogIn_UntilGrantedAdminRole() throws Exception {
+        String email = unique();
+        register(email);
+        mvc.perform(post("/api/v1/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"langesPasswort1\"}"))
+                .andExpect(status().isUnauthorized());
+
+        String admin = "Bearer " + adminToken();
+        int id = idOf(admin, email);
+        mvc.perform(put("/api/v1/admin/users/" + id + "/role").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.role").value("ADMIN"));
+        String second = "Bearer " + login(email);
+        mvc.perform(get("/api/v1/admin/auth/me").header("Authorization", second))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(email));
+
+        // Rolle entziehen: bestehende Admin-Sitzung gilt sofort nicht mehr
+        mvc.perform(put("/api/v1/admin/users/" + id + "/role").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"USER\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/admin/stats/overview").header("Authorization", second))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void ownAdminRole_CannotBeRemoved() throws Exception {
+        String admin = "Bearer " + adminToken();
+        int id = idOf(admin, ADMIN);
+        mvc.perform(put("/api/v1/admin/users/" + id + "/role").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"USER\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/v1/admin/users/" + id).header("Authorization", admin))
+                .andExpect(status().isBadRequest());
     }
 
     private String register(String email) throws Exception {
@@ -58,7 +109,7 @@ class AdminApiTests {
                         .content("{\"email\":\"luca.stieme@outlook.de\",\"password\":\"falsch\"}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"jemand@example.com\",\"password\":\"geheimes-admin-passwort\"}"))
+                        .content("{\"email\":\"jemand@example.com\",\"password\":\"langesPasswort1\"}"))
                 .andExpect(status().isUnauthorized());
     }
 

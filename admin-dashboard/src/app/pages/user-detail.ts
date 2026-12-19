@@ -24,6 +24,7 @@ const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
           <p class="sub">{{ d.user.email }} · ID {{ d.user.id }} · registriert {{ date(d.user.createdAt) }} · zuletzt aktiv {{ rel(d.user.lastSeenAt) }}</p>
         </div>
         <span class="spacer"></span>
+        @if (d.user.role === 'ADMIN') { <span class="badge admin">Admin</span> }
         @if (d.user.blocked) { <span class="badge blocked">Gesperrt</span> }
         @if (d.user.premiumActive) { <span class="badge premium">Premium{{ d.user.premiumUntil ? ' bis ' + date(d.user.premiumUntil) : ' unbegrenzt' }}</span> }
         @else { <span class="badge">Free</span> }
@@ -106,6 +107,11 @@ const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
         <h2>Konto</h2>
         <div class="row">
           <button (click)="logoutEverywhere()">Auf allen Geräten abmelden</button>
+          @if (d.user.role === 'ADMIN') {
+            <button class="danger" (click)="setRole('USER')">Admin-Rolle entziehen</button>
+          } @else {
+            <button (click)="setRole('ADMIN')">Zum Admin machen</button>
+          }
           @if (d.user.blocked) {
             <button (click)="block(false)">Entsperren</button>
           } @else {
@@ -186,6 +192,10 @@ export class UserDetailPage {
   }
   toFree(): void {
     this.run(this.api.setPlan(this.userId, { plan: 'FREE' }), 'Auf Free gesetzt');
+  }
+  setRole(role: 'USER' | 'ADMIN'): void {
+    this.run(this.api.setRole(this.userId, role),
+      role === 'ADMIN' ? 'Ist jetzt Admin und kann sich im Dashboard anmelden' : 'Admin-Rolle entzogen');
   }
   block(blocked: boolean): void {
     this.run(this.api.block(this.userId, blocked), blocked ? 'Gesperrt und abgemeldet' : 'Entsperrt');

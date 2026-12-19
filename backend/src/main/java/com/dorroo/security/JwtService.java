@@ -115,17 +115,17 @@ public class JwtService {
 
     static final String SCOPE_CLAIM = "scope";
     public static final String ADMIN_SCOPE = "admin";
-    static final String ADMIN_FINGERPRINT_CLAIM = "afp";
+    public static final String ADMIN_SUBJECT_PREFIX = "admin:";
 
     /**
-     * Token für das Admin-Dashboard. Er gehört zu keinem App-Konto, trägt den Scope
-     * "admin" und einen Fingerabdruck des Admin-Passworts: Wird ADMIN_PASSWORD
-     * geändert, sind alle alten Admin-Tokens ungültig.
+     * Token für das Admin-Dashboard. Er gehört zu einem App-Konto mit Rolle ADMIN, trägt
+     * aber den Scope "admin" und gilt nur für /api/v1/admin/**. Die Token-Version des
+     * Kontos steckt mit drin: Abmelden auf allen Geräten entwertet auch Admin-Sitzungen.
      */
-    public String generateAdminToken(String email, String passwordFingerprint, java.time.Duration validity) {
+    public String generateAdminToken(User user, java.time.Duration validity) {
         return Jwts.builder()
-                .claims(Map.of(SCOPE_CLAIM, ADMIN_SCOPE, ADMIN_FINGERPRINT_CLAIM, passwordFingerprint))
-                .subject("admin:" + email)
+                .claims(Map.of(SCOPE_CLAIM, ADMIN_SCOPE, TOKEN_VERSION_CLAIM, user.currentTokenVersion()))
+                .subject(ADMIN_SUBJECT_PREFIX + user.getEmail())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + validity.toMillis()))
                 .signWith(getSignInKey(), Jwts.SIG.HS256)
@@ -137,6 +137,7 @@ public class JwtService {
         try {
             Claims claims = extractAllClaims(token);
             if (!ADMIN_SCOPE.equals(claims.get(SCOPE_CLAIM, String.class))
+                    || claims.getSubject() == null || !claims.getSubject().startsWith(ADMIN_SUBJECT_PREFIX)
                     || claims.getExpiration() == null || claims.getExpiration().before(new Date())) {
                 return null;
             }
@@ -146,8 +147,12 @@ public class JwtService {
         }
     }
 
-    public static String adminFingerprint(Claims claims) {
-        return claims.get(ADMIN_FINGERPRINT_CLAIM, String.class);
+    public static String adminEmail(Claims claims) {
+        return claims.getSubject().substring(ADMIN_SUBJECT_PREFIX.length());
+    }
+
+    public static Integer tokenVersion(Claims claims) {
+        return claims.get(TOKEN_VERSION_CLAIM, Integer.class);
     }
 
     private boolean isTokenExpired(String token) {

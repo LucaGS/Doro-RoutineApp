@@ -7,8 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
-
 @RestController
 @RequestMapping("/api/v1/admin/auth")
 @RequiredArgsConstructor
@@ -24,8 +22,11 @@ public class AdminAuthController {
     }
 
     @GetMapping("/me")
-    public Map<String, String> me() {
-        return Map.of("email", adminAuthService.adminEmail(),
-                "subject", String.valueOf(SecurityContextHolder.getContext().getAuthentication().getPrincipal()));
+    public AdminAuthService.AdminPrincipal me() {
+        return current();
+    }
+
+    public static AdminAuthService.AdminPrincipal current() {
+        return (AdminAuthService.AdminPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
     }
 }
