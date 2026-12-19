@@ -2,6 +2,7 @@ package com.goaps.auth;
 
 import com.goaps.config.JwtService;
 import com.goaps.device.DeviceTokenService;
+import com.goaps.user.Plan;
 import com.goaps.user.Role;
 import com.goaps.user.User;
 import com.goaps.user.UserRepository;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Locale;
 
 @Service
@@ -42,6 +44,9 @@ public class AuthenticationService {
                 .email(email)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(Role.USER)
+                .plan(Plan.FREE)
+                .createdAt(Instant.now())
+                .lastSeenAt(Instant.now())
                 .build();
         try {
             repository.save(user);
@@ -70,6 +75,7 @@ public class AuthenticationService {
         }
         loginAttemptService.loginSucceeded(email);
         var user = repository.findByEmail(email).orElseThrow();
+        touchLastSeen(user);
         var jwtToken = jwtService.generateToken(user);
         return  AuthenticationResponse.builder().token(jwtToken)
                 .build();
@@ -79,7 +85,13 @@ public class AuthenticationService {
     /** Stellt für einen angemeldeten Benutzer einen neuen Token aus. */
     public AuthenticationResponse refresh(User user) {
         User stored = repository.findById(user.getId()).orElseThrow();
+        touchLastSeen(stored);
         return AuthenticationResponse.builder().token(jwtService.generateToken(stored)).build();
+    }
+
+    private void touchLastSeen(User user) {
+        user.setLastSeenAt(Instant.now());
+        repository.save(user);
     }
 
     /**

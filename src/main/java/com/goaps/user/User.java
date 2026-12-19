@@ -9,6 +9,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -33,6 +34,31 @@ public class User implements UserDetails {
      * Wird bei Logout erhöht. Tokens mit älterer Version sind ungültig.
      */
     private Integer tokenVersion;
+
+    /** Zeitpunkt der Registrierung (bei älteren Konten leer). */
+    private Instant createdAt;
+    /** Letzte Anmeldung oder letzter Token-Refresh der App. */
+    private Instant lastSeenAt;
+    /** Abo-Stufe; leer = FREE. */
+    @Enumerated(EnumType.STRING)
+    private Plan plan;
+    /** Premium gilt bis zu diesem Zeitpunkt; leer = unbegrenzt. */
+    private Instant premiumUntil;
+    /** Vom Admin gesperrt: keine Anmeldung, bestehende Tokens ungültig. */
+    private Boolean disabled;
+
+    public Plan currentPlan() {
+        return plan == null ? Plan.FREE : plan;
+    }
+
+    /** Premium ist aktiv, wenn der Plan PREMIUM ist und nicht abgelaufen. */
+    public boolean isPremiumActive() {
+        return currentPlan() == Plan.PREMIUM && (premiumUntil == null || premiumUntil.isAfter(Instant.now()));
+    }
+
+    public boolean isDisabled() {
+        return Boolean.TRUE.equals(disabled);
+    }
 
     public int currentTokenVersion() {
         return tokenVersion == null ? 0 : tokenVersion;
@@ -64,6 +90,6 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return !isDisabled();
     }
 }

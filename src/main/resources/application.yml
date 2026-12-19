@@ -13,6 +13,11 @@ spring:
 jwt:
   secret-key: ${JWT_SECRET_KEY}
 
+# Admin-Dashboard: einziger Zugang. Ohne ADMIN_PASSWORD ist die Admin-Anmeldung gesperrt.
+admin:
+  email: ${ADMIN_EMAIL:luca.stieme@outlook.de}
+  password: ${ADMIN_PASSWORD:}
+
 firebase:
   # Inhalt der serviceAccountKey.json (JSON oder Base64). Leer = Firebase aus.
   service-account-json: ${FIREBASE_SERVICE_ACCOUNT_JSON:${FIREBASE_CONFIG_JSON:}}
