@@ -21,4 +21,7 @@ public class RoutineResponse {
     private Integer activityCount;
     /** Summe der geplanten Dauer aller Schritte in Minuten. */
     private Integer totalDuration;
+    /** Spotify-Musik, die während der Routine bzw. des Schritts läuft. */
+    private String spotifyUri;
+    private String spotifyTitle;
 }

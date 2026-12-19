@@ -63,6 +63,8 @@ public class RoutineService {
                 .scheduleTime(blankToNull(request.getScheduleTime()))
                 .reminderEnabled(Boolean.TRUE.equals(request.getReminderEnabled()))
                 .position(nextPosition)
+                .spotifyUri(blankToNull(request.getSpotifyUri()))
+                .spotifyTitle(blankToNull(request.getSpotifyUri()) == null ? null : blankToNull(request.getSpotifyTitle()))
                 .build();
 
         // Speichert die Routine in der Datenbank und gibt das gespeicherte Objekt zurück
@@ -129,6 +131,11 @@ public class RoutineService {
         if (request.getScheduleDays() != null) routine.setScheduleDays(request.getScheduleDays());
         if (request.getScheduleTime() != null) routine.setScheduleTime(blankToNull(request.getScheduleTime()));
         if (request.getReminderEnabled() != null) routine.setReminderEnabled(request.getReminderEnabled());
+        if (request.getSpotifyUri() != null) {
+            String uri = blankToNull(request.getSpotifyUri());
+            routine.setSpotifyUri(uri);
+            routine.setSpotifyTitle(uri == null ? null : blankToNull(request.getSpotifyTitle()));
+        }
         repository.save(routine);
     }
 
@@ -178,6 +185,8 @@ public class RoutineService {
                 .scheduleTime(routine.getScheduleTime())
                 .reminderEnabled(Boolean.TRUE.equals(routine.getReminderEnabled()))
                 .position(routine.getPosition())
+                .spotifyUri(routine.getSpotifyUri())
+                .spotifyTitle(routine.getSpotifyTitle())
                 .build();
     }
 
