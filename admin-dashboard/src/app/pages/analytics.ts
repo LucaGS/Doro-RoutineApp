@@ -77,7 +77,8 @@ const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
     }
   `,
   styles: `
-    section.card { margin-bottom: 16px; }
+    section.card { margin-bottom: 20px; }
+    .grid-2 > section.card { margin-bottom: 0; }
     .table-wrap { overflow-x: auto; }
     .cohort td.cell { min-width: 56px; }
     .meter { margin-bottom: 10px; }
@@ -112,10 +113,10 @@ export class AnalyticsPage {
     return new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
   }
 
-  /** Sequentielle Skala in einem Blauton, hell (wenig) bis dunkel (viel). */
+  /** Sequentielle Skala im Petrol der App, hell (wenig) bis dunkel (viel). */
   heat(v: number): string {
     if (v < 0) return 'transparent';
-    const steps = ['#eef5fd', '#d3e5fa', '#a9cdf4', '#7cb2ec', '#4f95e4', '#257de0', '#1a5fae'];
+    const steps = ['#eef6f3', '#d2ebe4', '#a8d6ca', '#72bba9', '#3a9c88', '#0e7a6d', '#0f3d37'];
     return steps[Math.min(steps.length - 1, Math.floor(v * steps.length))];
   }
 }
