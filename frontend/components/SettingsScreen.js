@@ -1,0 +1,260 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { List, Button, SegmentedButtons, Text, Switch } from 'react-native-paper';
+import { logout } from '../auth/tokenStorage';
+import { useTheme } from '../context/ThemeContext';
+import {
+    END_SOUND_KEY, HALFWAY_SOUND_KEY,
+    loadSoundSettings, saveSoundSetting, stopPreview, saveOvertimeNudge,
+} from '../lib/sounds';
+import appConfig from '../app.json';
+import { apiFetch, getToken } from '../lib/api';
+import { registerPushToken } from '../utils/pushToken';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import SoundPicker from './SoundPicker';
+
+const Section = ({ title, children, footer }) => {
+    const { theme } = useTheme();
+    return (
+        <View style={styles.sectionWrap}>
+            <Text variant="labelLarge" style={[styles.sectionTitle, { color: theme.colors.onSurfaceVariant }]}>
+                {title}
+            </Text>
+            <View style={[styles.section, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}>
+                {children}
+            </View>
+            {!!footer && (
+                <Text variant="bodySmall" style={[styles.sectionFooter, { color: theme.colors.onSurfaceVariant }]}>
+                    {footer}
+                </Text>
+            )}
+        </View>
+    );
+};
+
+const SettingsScreen = ({ navigation }) => {
+    const { theme, preference, setPreference } = useTheme();
+    // Android zeichnet randlos: Platz für die Navigationsleiste lassen.
+    const insets = useSafeAreaInsets();
+    const [sounds, setSounds] = useState({ end: 'klassik', halfway: 'klassik', nudge: true });
+    const [openPicker, setOpenPicker] = useState(null); // 'end' | 'halfway' | null
+    const [sendingTest, setSendingTest] = useState(false);
+
+    useEffect(() => {
+        loadSoundSettings().then(setSounds);
+        return () => {
+            stopPreview();
+        };
+    }, []);
+
+    const chooseSound = (moment, id) => {
+        setSounds((prev) => ({ ...prev, [moment]: id }));
+        saveSoundSetting(moment === 'end' ? END_SOUND_KEY : HALFWAY_SOUND_KEY, id);
+    };
+
+    const togglePicker = (moment) => {
+        stopPreview();
+        setOpenPicker((current) => (current === moment ? null : moment));
+    };
+
+    // Meldet das Gerät (erneut) am Server an und lässt den Server eine Push-Nachricht schicken.
+    const sendTestPush = async () => {
+        setSendingTest(true);
+        try {
+            const token = await registerPushToken(await getToken());
+            if (!token) {
+                Alert.alert('Nicht möglich', 'Bitte erlaube Benachrichtigungen für Dorroo und versuche es erneut.');
+                return;
+            }
+            const result = await apiFetch('/api/v1/push/test', { method: 'POST' });
+            if (result?.sent > 0) {
+                Alert.alert('Gesendet', 'Die Test-Benachrichtigung sollte in ein paar Sekunden ankommen.');
+            } else if (!result?.devices) {
+                Alert.alert('Kein Gerät gefunden', 'Dein Gerät ist noch nicht am Server angemeldet. Versuche es gleich noch einmal.');
+            } else {
+                Alert.alert('Fehlgeschlagen', `Der Push-Dienst meldet: ${(result.errors ?? []).join(', ') || 'unbekannter Fehler'}`);
+            }
+        } catch (error) {
+            console.error('Test-Push fehlgeschlagen:', error);
+            Alert.alert('Fehlgeschlagen', 'Der Server war nicht erreichbar. Bitte später erneut versuchen.');
+        } finally {
+            setSendingTest(false);
+        }
+    };
+
+    const handleLogout = async () => {
+        try {
+            // Am Server abmelden (entwertet alle Tokens) und Token lokal löschen
+            await logout();
+            navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
+        } catch (error) {
+            console.error('Error during logout:', error);
+        }
+    };
+
+    const version = appConfig?.expo?.version ?? '1.0.0';
+
+    return (
+        <ScrollView
+            style={{ backgroundColor: theme.colors.background }}
+            contentContainerStyle={[styles.container, { paddingBottom: 40 + insets.bottom }]}
+        >
+            <Section title="Darstellung" footer="„System“ folgt der Einstellung deines Geräts.">
+                <View style={styles.segmentWrap}>
+                    <SegmentedButtons
+                        value={preference}
+                        onValueChange={setPreference}
+                        buttons={[
+                            { value: 'system', label: 'System' },
+                            { value: 'light', label: 'Hell' },
+                            { value: 'dark', label: 'Dunkel' },
+                        ]}
+                    />
+                </View>
+            </Section>
+
+            <Section
+                title="Töne während einer Routine"
+                footer="Standard für alle Aktivitäten. Zeitpunkt des Halbzeit-Tons (Standard 75 %) und eigene Töne stellst du pro Aktivität ein. Der Ton bei „Zeit ist um“ kommt auch, wenn die App im Hintergrund ist."
+            >
+                <SoundPicker
+                    title="Wenn die Zeit um ist"
+                    icon="bell-ring-outline"
+                    value={sounds.end}
+                    onChange={(id) => chooseSound('end', id)}
+                    open={openPicker === 'end'}
+                    onToggle={() => togglePicker('end')}
+                />
+                <View style={[styles.divider, { backgroundColor: theme.colors.outlineVariant }]} />
+                <SoundPicker
+                    title="Halbzeit-Ton"
+                    icon="timer-sand"
+                    value={sounds.halfway}
+                    onChange={(id) => chooseSound('halfway', id)}
+                    open={openPicker === 'halfway'}
+                    onToggle={() => togglePicker('halfway')}
+                />
+                <View style={[styles.divider, { backgroundColor: theme.colors.outlineVariant }]} />
+                <List.Item
+                    title="Bei Überzeit erneut erinnern"
+                    description="Alle 5 Min., höchstens dreimal"
+                    titleStyle={{ color: theme.colors.onSurface }}
+                    descriptionStyle={{ color: theme.colors.onSurfaceVariant }}
+                    left={(props) => <List.Icon {...props} icon="bell-badge-outline" />}
+                    right={() => (
+                        <Switch
+                            value={sounds.nudge}
+                            onValueChange={(nudge) => {
+                                setSounds((prev) => ({ ...prev, nudge }));
+                                saveOvertimeNudge(nudge);
+                            }}
+                            accessibilityLabel="Bei Überzeit erneut erinnern"
+                        />
+                    )}
+                    onPress={() => {
+                        const nudge = !sounds.nudge;
+                        setSounds((prev) => ({ ...prev, nudge }));
+                        saveOvertimeNudge(nudge);
+                    }}
+                />
+            </Section>
+
+            <Section
+                title="Benachrichtigungen"
+                footer="Schickt eine Nachricht über den Server an dieses Gerät."
+            >
+                <List.Item
+                    title={sendingTest ? 'Wird gesendet …' : 'Test-Benachrichtigung senden'}
+                    titleStyle={{ color: theme.colors.onSurface }}
+                    left={(props) => <List.Icon {...props} icon="bell-outline" />}
+                    onPress={sendingTest ? undefined : sendTestPush}
+                    disabled={sendingTest}
+                />
+            </Section>
+
+            {Platform.OS === 'android' && (
+                <Section
+                    title="Im Hintergrund"
+                    footer="Manche Handys (z. B. Samsung) halten Apps im Hintergrund an, um Akku zu sparen. Dann kommt „Zeit ist um“ zu spät. Stell unter „Akku“ für Dorroo „Nicht eingeschränkt“ ein und lass Benachrichtigungen an."
+                >
+                    <List.Item
+                        title="App-Einstellungen öffnen"
+                        description="Akku und Benachrichtigungen für Dorroo"
+                        titleStyle={{ color: theme.colors.onSurface }}
+                        descriptionStyle={{ color: theme.colors.onSurfaceVariant }}
+                        left={(props) => <List.Icon {...props} icon="battery-outline" />}
+                        right={(props) => <List.Icon {...props} icon="open-in-new" />}
+                        onPress={() => Linking.openSettings().catch(() => {})}
+                    />
+                </Section>
+            )}
+
+            <Section title="Info">
+                <List.Item
+                    title="Version"
+                    titleStyle={{ color: theme.colors.onSurface }}
+                    left={(props) => <List.Icon {...props} icon="information-outline" />}
+                    right={() => (
+                        <Text variant="bodyLarge" style={[styles.value, { color: theme.colors.onSurfaceVariant }]}>
+                            {version}
+                        </Text>
+                    )}
+                />
+            </Section>
+
+            <Button
+                mode="outlined"
+                onPress={handleLogout}
+                textColor={theme.colors.error}
+                style={[styles.logoutButton, { borderColor: theme.colors.outlineVariant }]}
+                contentStyle={styles.tall}
+            >
+                Abmelden
+            </Button>
+        </ScrollView>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        padding: 16,
+        paddingBottom: 40,
+        width: '100%',
+        maxWidth: 720,
+        alignSelf: 'center',
+    },
+    sectionWrap: {
+        marginBottom: 24,
+    },
+    sectionTitle: {
+        marginLeft: 16,
+        marginBottom: 6,
+    },
+    section: {
+        borderRadius: 14,
+        borderWidth: StyleSheet.hairlineWidth,
+        overflow: 'hidden',
+    },
+    sectionFooter: {
+        marginHorizontal: 16,
+        marginTop: 6,
+    },
+    segmentWrap: {
+        padding: 12,
+    },
+    value: {
+        alignSelf: 'center',
+    },
+    divider: {
+        height: StyleSheet.hairlineWidth,
+        marginLeft: 16,
+    },
+    logoutButton: {
+        marginTop: 8,
+    },
+    tall: {
+        minHeight: 48,
+    },
+});
+
+export default SettingsScreen;
